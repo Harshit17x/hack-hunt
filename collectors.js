@@ -133,6 +133,24 @@ export function hackClub(body) {
   }))
 }
 
+export function kerala(body) {
+  const payload = JSON.parse(body)
+  const items = Array.isArray(payload) ? payload : payload.data
+  if (!Array.isArray(items)) throw Error('Unexpected Kerala events response')
+  return items.flatMap(item => {
+    const url = safeLink(item.link) || safeLink(item.website)
+    if (!url || !/hackathon|buildathon|hackfest/i.test(item.name) || reject.test(item.name)) return []
+    if (/\b(global|international|worldwide)\b/i.test(item.name)) return []
+    const date = clean(item.start_date)
+    const start = Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(date) ? date+'T00:00:00+05:30' : date)
+    if (!Number.isFinite(start)) return []
+    return [{id:'ksum-'+url, title:clean(item.name), org:'Kerala Startup Mission', category:'Government',
+      platform:'Kerala Startup Mission', mode:/online/i.test(item.name)?'Online':'Check rules', city:'',
+      source:'https://startupmission.kerala.gov.in/events', url, until:new Date(start).toISOString(),
+      note:'The programme starts on '+date+'. Confirm the registration window and location with the organizer.'}]
+  })
+}
+
 // Only the first registration block belongs to this opportunity. Further blocks are recommendations.
 export function unstopDetails(html) {
   const $ = load(html)

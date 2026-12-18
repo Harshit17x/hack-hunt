@@ -1,6 +1,6 @@
 import {readFile, mkdir, rename, writeFile} from 'node:fs/promises'
 import {setTimeout as wait} from 'node:timers/promises'
-import {calendar, cards, govIndia, myGov, mission, hackClub, brabble, platformListing} from './collectors.js'
+import {calendar, cards, govIndia, myGov, mission, hackClub, kerala, brabble, platformListing} from './collectors.js'
 
 const hour = 3_600_000
 // Only configured sources are requested. URLs in listings are outbound links, never fetch targets.
@@ -12,6 +12,7 @@ export const sources = [
   ['nsm', 'National Supercomputing Mission', 'https://nsmindia.in/human-resource-development/nsm-ai-for-science-hackathon-2027/', mission, 6],
   ['mygov', 'MyGov Innovate India', 'https://innovateindia.mygov.in/', myGov, 6],
   ['ogd', 'Open Government Data India', 'https://event.data.gov.in/', govIndia, 6],
+  ['ksum', 'Kerala Startup Mission', 'https://startupmission.kerala.gov.in/api/public/events/latest', kerala, 6],
   ['hc', 'Hack Club Hackathons', 'https://hackathons.hackclub.com/api/events/upcoming/', hackClub, 6]
 ]
 const cache = '.cache/events.json'
@@ -81,7 +82,8 @@ export function results(state, now=Date.now()) {
       identities.set(route,key)
       identities.set(identity,key)
     }
-    return {name,url,count:active.length,success:snapshot?.success,error:!!snapshot?.error,checked:snapshot?.checked}
+    const website = id==='ksum' ? 'https://startupmission.kerala.gov.in/events' : url
+    return {name,url:website,count:active.length,success:snapshot?.success,error:!!snapshot?.error,checked:snapshot?.checked}
   })
   return {events:[...events.values()].sort((a,b)=>(a.deadline || 'z').localeCompare(b.deadline || 'z')),status}
 }

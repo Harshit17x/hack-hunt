@@ -36,6 +36,12 @@ nav{gap:25px}
 .hero{position:relative;isolation:isolate;overflow:hidden;border-bottom:3px solid var(--ink);background:#fff6e2}
 .art,#wind{position:absolute;inset:0;z-index:-1;pointer-events:none}
 .art{background:url(/skyline.webp) 50% 28% /cover no-repeat}
+.art:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#fff6e2 0 45.6%,transparent 49%);mask-image:linear-gradient(transparent 14%,black 22% 31%,transparent 44%)}
+.bird{position:absolute;top:19%;left:44%;width:28px;height:13px;opacity:0;animation:soar 17s var(--delay) infinite linear}
+.bird:before,.bird:after{content:"";position:absolute;background:var(--ink);width:52%;height:100%;clip-path:polygon(0 19%,49% 29%,80% 60%,100% 88%,97% 100%,52% 56%,36% 42%);transform-origin:100% 92%;animation:wing 2.8s var(--delay) infinite}
+.bird:after{right:0;scale:-1 1;translate:-98% 0}
+@keyframes wing{0%,38%,100%{transform:rotate(-8deg)}12%,30%{transform:rotate(-49deg)}21%{transform:rotate(8deg)}}
+@keyframes soar{0%{transform:translate(-8vw,-4vh) scale(var(--scale))}10%,50%{opacity:.86}35%{transform:translate(2vw,-6vh) rotate(8deg) scale(var(--scale))}60%,100%{opacity:0;transform:translate(11vw,-4vh) scale(.16)}}
 #wind span{position:absolute;display:block;width:10px;height:4px;background:#ff4b22;clip-path:polygon(0 36%,70% 0,100% 23%,57% 100%);animation:fly var(--speed) var(--delay) infinite linear}
 #wind span:nth-child(3n){background:var(--ink);width:6px;height:3px}
 #wind span:nth-child(4n){width:17px;height:6px;background:#ff6939}
@@ -108,6 +114,7 @@ input::placeholder{color:#766f67}
 .urgent{color:#c33819}
 @media (hover:hover){.card:hover,.ink-btn:hover{transform:translate(-2px,-2px);box-shadow:5px 6px var(--ink)}.card:hover .details{color:#d43b18}}
 .empty{text-align:center;grid-column:1/-1;padding:48px 0}
+.pending{grid-column:1/-1;margin-top:14px;font-size:24px}
 .empty h3{font-size:24px;margin-bottom:8px}
 .empty button{margin-top:20px}
 .more{display:flex;justify-content:center;padding:36px 0}
@@ -152,11 +159,12 @@ input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--red)}
 }
 @media(max-width:970px){
   .grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hero-inner{height:365px}
-  .art{background-position:36% center}.quick{width:59%;flex-wrap:wrap}.quick button{font-size:12px;padding:7px 10px}
+  .art{background-position:36% center}.quick{gap:6px}.quick button{font-size:12px;padding:7px 8px}
   h1{font-size:6vw;margin-top:16px;margin-bottom:27px}#search{width:55%;gap:8px;padding-left:12px}
   #search>svg{width:19px}.control{padding:0 11px}.section-name{gap:9px}
 }
 @media(max-width:760px){
+  .art:after{display:none}.bird{left:39%;top:22%;width:18px;height:9px}
   .wrap{width:91%}.bar{height:60px}.brand{font-size:23px;gap:5px}.brand img{width:40px}
   nav{gap:13px}.divider{display:none}.feed{font-size:12px;gap:6px}.feed svg{display:none}.light{width:7px;height:7px}
   .saved{font-size:13px;padding:6px 8px;gap:5px;box-shadow:2px 2px var(--ink)}.saved svg{width:16px}.saved #savedTotal{font-size:11px;min-width:18px;padding:4px}
@@ -167,7 +175,7 @@ input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--red)}
   #search{width:100%;gap:9px;padding:5px 5px 5px 11px;box-shadow:3px 3px var(--ink);border-width:2px}
   #search .primary{padding:0 14px;min-height:40px;height:40px;font-size:14px;gap:6px}
   #search input{font-size:16px}#search input::placeholder{font-size:13px}
-  .quick{width:100%;gap:7px;margin-top:17px}
+  .quick{width:100%;gap:7px;margin-top:17px;flex-wrap:wrap}
   .motion{top:4vw;bottom:auto;right:3%;width:29px;height:29px}
   .toolbar{flex-wrap:wrap;margin-bottom:17px}.tools{gap:9px}.section-name h2{font-size:25px}.bolt{height:30px;width:24px}
   .control{font-size:13px;height:36px}.card{padding:16px}.total{font-size:12px}

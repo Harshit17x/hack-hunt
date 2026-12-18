@@ -1,10 +1,10 @@
 import '@fontsource/anton/latin.css'
 import './style.css'
-import {createIcons, Bookmark, ChevronDown, Globe, Search, ArrowRight, ArrowUpRight, ArrowUp, Globe2, LayoutGrid,
-  MapPin, Layers, Landmark, Pause, Play, ArrowDownUp, SlidersHorizontal, Trophy, Users, CalendarDays, X, RefreshCw, Clock3, Check} from 'lucide'
+import {createIcons, Bookmark, ChevronDown, Globe, Search, ArrowRight, ArrowUpRight, ArrowUp, LayoutGrid,
+  MapPin, Layers, Landmark, Pause, Play, ArrowDownUp, SlidersHorizontal, Trophy, Users, CalendarDays, X, RefreshCw, Check} from 'lucide'
 
-const icons = {Bookmark,ChevronDown,Globe,Search,ArrowRight,ArrowUpRight,ArrowUp,Globe2,LayoutGrid,MapPin,Layers,
-  Landmark,Pause,Play,ArrowDownUp,SlidersHorizontal,Trophy,Users,CalendarDays,X,RefreshCw,Clock3,Check}
+const icons = {Bookmark,ChevronDown,Globe,Search,ArrowRight,ArrowUpRight,ArrowUp,LayoutGrid,MapPin,Layers,
+  Landmark,Pause,Play,ArrowDownUp,SlidersHorizontal,Trophy,Users,CalendarDays,X,RefreshCw,Check}
 const draw = () => createIcons({icons})
 const $ = id => document.getElementById(id)
 const all = selector => [...document.querySelectorAll(selector)]
@@ -24,7 +24,6 @@ const clock = new Intl.DateTimeFormat('en-IN',{day:'numeric',month:'short',year:
 const day = new Intl.DateTimeFormat('en-IN',{day:'numeric',month:'short',timeZone:'Asia/Kolkata'})
 const full = n => clock.format(new Date(n))+' IST'
 const active = event => !event.closed && Date.parse(event.deadline||event.until)>Date.now()
-const info = e => e.platform==='NSM' ? 'NSM' : e.platform
 const selected = () => Object.entries(filters).filter(([,value])=>value)
 function notify(text){
   $('toast').textContent=text
@@ -46,7 +45,7 @@ function matching(){
     return selected().every(([key,value])=>{
       if (key==='days') return e.deadline && Date.parse(e.deadline)-Date.now() <= Number(value)*86400000
       if (key==='solo') return /^1(\D|$)|individual/i.test(e.team||'')
-      return e[key]===value
+      return e[key]===value || (key==='platform' && e.alternate?.platform===value)
     })
   })
   const sort=$('sort').value
@@ -75,7 +74,7 @@ function card(e) {
   const modeIcon={'Online':'globe','In-person':'map-pin','Hybrid':'layers'}[e.mode]||'calendar-days'
   return '<article class="card" data-event="'+esc(e.id)+'">'+
     '<div class="card-top">'+tile(e)+'<div><h3><button data-details="'+esc(e.id)+'">'+esc(e.title)+'</button></h3><p title="'+esc(e.org)+'">'+esc(e.org)+'</p></div>'+saveButton(e)+'</div>'+
-    '<div class="meta">'+field(modeIcon,e.mode)+(e.city && e.mode!=='In-person'?field('map-pin',e.city):e.city?field('map-pin',e.city):'')+
+    '<div class="meta">'+field(modeIcon,e.mode)+(e.city?field(e.mode==='In-person'?'landmark':'map-pin',e.city):'')+
     (e.prize?field('trophy',e.prize):'')+(e.team && !e.city?field('users',e.team):'')+'</div>'+
     '<div class="card-bottom">'+field('calendar-days',status,urgent?'urgent':'')+'<span class="details">Details '+icon('arrow-up-right')+'</span></div></article>'
 }
@@ -84,17 +83,22 @@ function render(reset=true){
   const list=matching()
   $('saved').setAttribute('aria-pressed',savedOnly)
   $('heading').textContent=savedOnly?'Saved hackathons':'Open hackathons'
-  $('count').textContent=loading&&!list.length?'…':list.length
+  const open=savedOnly?list:list.filter(event=>event.deadline)
+  const undated=savedOnly?[]:list.filter(event=>!event.deadline)
+  $('count').textContent=loading&&!list.length?'…':open.length
   $('more').hidden=limit>=list.length
   $('sortValue').textContent=$('sort').selectedOptions[0].text
-  all('[data-quick]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.quick===quick))
+  all('[data-quick]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.quick===quick && (!!quick||!selected().length)))
   const tags=selected().map(([k,v])=>[k,k==='days'?'Within '+v+' days':k==='solo'?'Solo allowed':v])
   $('filterCount').hidden=!tags.length
   $('filterCount').textContent=tags.length
   if($('term').value.trim())tags.push(['search','“'+$('term').value.trim()+'”'])
   $('active').innerHTML=tags.map(([k,v])=>'<button data-remove="'+k+'">'+esc(v)+icon('x')+'</button>').join('')
   $('grid').setAttribute('aria-busy',loading)
-  $('grid').innerHTML=list.slice(0,limit).map(card).join('')
+  $('grid').innerHTML=open.slice(0,limit).map(card).join('')
+  if (undated.length && limit>open.length) {
+    $('grid').innerHTML+='<h2 class="pending">Check registration dates</h2>'+undated.slice(0,limit-open.length).map(card).join('')
+  }
   if (!list.length) {
     const empty=savedOnly&&!bookmarks.size
     const issue=offline||status.some(s=>s.error)
@@ -118,7 +122,7 @@ function openPanel(type,title,html){
   draw()
 }
 function filterPanel(){
-  const options=key=>[...new Set(events.map(x=>x[key]).filter(Boolean))].sort()
+  const options=key=>[...new Set(events.flatMap(x=>[x[key],x.alternate?.[key]]).filter(Boolean))].sort()
   const field=(key,title,values)=>'<label>'+title+'<select name="'+key+'"><option value="">Any</option>'+
     values.map(v=>'<option value="'+esc(v)+'" '+(filters[key]===v?'selected':'')+'>'+esc(v)+(key==='days'?' days':'')+'</option>').join('')+'</select></label>'
   const checkbox=(key,text,value)=>'<label class="check"><input type="checkbox" name="'+key+'" value="'+value+'" '+(filters[key]?'checked':'')+'>'+text+'</label>'
@@ -143,11 +147,11 @@ function details(e, extra=''){
   const links = [e.source!==e.url&&link(e.source,e.platform==='NSM'?'Official notice':'Source'),e.official&&link(e.official,'Organizer'),
     e.alternate&&link(e.alternate.url,e.alternate.platform)].filter(Boolean).join(' ')
   openPanel('event-'+e.id,'Hackathon details','<div class="intro">'+tile(e)+'<div><h3>'+esc(e.title)+'</h3><p>'+esc(e.org)+'</p></div>'+saveButton(e)+'</div>'+
-    '<dl>'+field('Mode',[e.mode,e.city].filter(Boolean).join(' · '))+field('Platform',info(e))+
+    '<dl>'+field('Mode',[e.mode,e.city].filter(Boolean).join(' · '))+field('Platform',e.platform)+
     field('Prize pool',e.prize)+field('Team size',e.team)+field('Entry fee',e.fee)+field('Apply by',!active(e)?'Closed':e.deadline?full(e.deadline):'Check dates')+
     field('Eligibility',e.eligibility)+'</dl>'+(e.note?'<p class="note">'+esc(e.note)+'</p>':'')+
     '<p class="fine">'+esc(extra||'Confirm eligibility and dates on the organizer’s site.')+'</p><div class="actions"><div class="links">'+links+'</div>'+
-    link(e.url,ready?e.application||'Apply on '+info(e):'View listing','primary')+'</div>')
+    link(e.url,ready?e.application||'Apply on '+e.platform:'View listing','primary')+'</div>')
 }
 function find(id){return events.find(e=>e.id===id)||bookmarks.get(id)}
 async function showEvent(id){
@@ -168,7 +172,9 @@ async function showEvent(id){
 }
 function sourcesPanel(){
   const rows=status.map(s=>'<div class="source-row"><div>'+link(s.url,s.name)+'<small>'+(s.success?'Checked '+full(s.success):'No successful check yet')+'</small></div><strong>'+ (s.error?'Unavailable':s.success?s.count:'…')+'</strong></div>').join('')
+  const linkedIn='https://www.google.com/search?q='+encodeURIComponent('site:linkedin.com/posts "hackathon" "India" "register"')+'&tbs=qdr:m'
   openPanel('sources','Data sources','<p class="fine">India matches per source before merging duplicates. Includes listings from Brabble and official government notices.</p>'+rows+
+    '<div class="source-row"><div>'+link(linkedIn,'Search LinkedIn announcements')+'<small>Manual web search. LinkedIn posts aren’t imported.</small></div></div>'+
     '<p class="fine">The panel checks for updates hourly while running. Government sources refresh every 6 hours and the calendar every 12 hours.</p>'+
     '<div class="actions"><a href="https://brabble.ai" target="_blank" rel="noopener">Brabble.ai</a><button class="primary" id="refresh" '+(loading?'disabled':'')+'>'+icon('refresh-cw')+(loading?'Checking…':'Check for updates')+'</button></div>')
   $('refresh').onclick=()=>load(true)
@@ -235,11 +241,16 @@ $('backTop').onclick=()=>window.scrollTo(0,0)
 document.querySelector('.close').onclick=()=>$('panel').close()
 $('panel').onclose=()=>{view=''}
 $('panel').onclick=e=>{
-  if(e.target===$('panel')&&!e.target.getBoundingClientRect().contains?.(e.clientX,e.clientY)){
+  if(e.target===$('panel')){
     const b=e.target.getBoundingClientRect()
     if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)e.target.close()
   }
 }
+function placeholder(){
+  const width=$('term').clientWidth
+  $('term').placeholder=width<210?'Search events or cities…':width<320?'Search events, skills, cities…':'Search hackathons, organizers, cities…'
+}
+new ResizeObserver(placeholder).observe($('term'))
 let paused=stored('hackhunt-paused',matchMedia('(prefers-reduced-motion: reduce)').matches)
 function motion(){
   document.body.classList.toggle('paused',paused)
@@ -252,6 +263,12 @@ for(let i=0;i<24;i++){
   const mote=document.createElement('span')
   mote.style.cssText='top:'+Math.random()*98+'%;left:'+(35+Math.random()*65)+'%;--speed:'+(5+Math.random()*6)+'s;--delay:-'+(i*2.4)+'s'
   $('wind').append(mote)
+}
+for(const [offset,scale] of [[0,1],[1.1,.68],[1.9,.44]]){
+  const bird=document.createElement('div')
+  bird.className='bird'
+  bird.style.cssText='--delay:'+offset+'s;--scale:'+scale
+  $('wind').append(bird)
 }
 $('motion').onclick=()=>{paused=!paused;store('hackhunt-paused',paused);motion()}
 motion()

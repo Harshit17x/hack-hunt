@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {calendar,platformListing,myGov,govIndia,safeLink,unstopDetails,mission} from '../collectors.js'
+import {calendar,platformListing,myGov,govIndia,safeLink,unstopDetails,mission,kerala} from '../collectors.js'
 import {collect,results,sources} from '../scraper.js'
 
 const example = {id:'u1',title:'2027 Buildathon', org:'New Labs', city:'Mumbai', platform:'Unstop',
@@ -39,6 +39,15 @@ test('Unstop details keep the first deadline and team size',()=>{
   const result=unstopDetails('<h1>Title</h1><div class="reg_box"><div class="item">Team Size <strong>2-4</strong></div></div><div class="dates_box"><ul><li><strong>20 Dec\'26, 11:59 PM IST</strong>Registration Deadline</li></ul></div>')
   assert.equal(result.team,'2-4')
   assert.equal(result.deadline,'2026-12-20T18:29:00.000Z')
+})
+test('Kerala events only carry the event date, never an invented application deadline',()=>{
+  const input = {name:'State Hackathon',start_date:'2027-02-01',link:'https://example.com/register'}
+  const matches = kerala(JSON.stringify({data:[input,{...input,name:'Networking day'}]}))
+  assert.equal(matches.length,1)
+  assert.equal(matches[0].category,'Government')
+  assert.equal(matches[0].until,'2027-01-31T18:30:00.000Z')
+  assert.equal(matches[0].deadline,undefined)
+  assert.deepEqual(kerala('[]'),[])
 })
 test('deduplicate by route and expire with no refresh',()=>{
   const state={calendar:{success:1,rows:[event]},latest:{success:2,rows:[{...event,id:'t2',team:'4'}]}}
