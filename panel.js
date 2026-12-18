@@ -1,0 +1,58 @@
+import {coverage} from './directory.js'
+import {results} from './scraper.js'
+import {sixHours} from './links.js'
+
+export function formatTeam(value){
+  if(!value)return ''
+  const label=String(value).trim().replace(/\s+members?$/i,'').replace(/(\d)\s*(?:to|-|–)\s*(\d)/gi,'$1–$2')
+  return /^(1|individual( participation)?|solo)$/i.test(label)?'Solo':label
+}
+export function nextRun(state,now=Date.now()){
+  const times=Object.values(state).map(s=>s.checked).filter(Number.isFinite)
+  return times.length?Math.min(...times)+sixHours:now
+}
+function checkFor(row,checks,now){
+  const {state='pending',checked,code,reason='Awaiting check'}=checks[row.url]||{}
+  if(state==='unknown' && code===200 && row.browserChecked && now-Date.parse(row.browserChecked)<sixHours){
+    return {state:'browser',checked:Date.parse(row.browserChecked),code,reason:'Registration button seen in browser'}
+  }
+  return {state,checked,code,reason}
+}
+const inactive=check=>check.state==='closed'||check.state==='broken'
+export function panel(state,checks,now=Date.now()){
+  const data=results(state,now)
+  const events=[],links=[]
+  for(const item of data.events){
+    const primary=checkFor(item,checks,now)
+    const alt=item.alternate
+    const row={...item,...checks[item.url]?.details,check:primary}
+    row.team=formatTeam(row.team)
+    if(alt)row.alternate={...alt,check:checkFor(alt,checks,now)}
+    for(const entry of [row,row.alternate].filter(Boolean)){
+      links.push({title:item.title,platform:entry.platform,team:row.team,url:entry.url,...entry.check})
+    }
+    if(inactive(primary)||row.closed){
+      if(!row.alternate||inactive(row.alternate.check))continue
+      Object.assign(row,row.alternate,{alternate:undefined,closed:false})
+    }
+    if(row.alternate && inactive(row.alternate.check))delete row.alternate
+    if(row.deadline&&Date.parse(row.deadline)<=now)continue
+    events.push(row)
+  }
+  const audit={total:links.length,checked:links.filter(l=>l.checked).length,counts:{}}
+  for(const link of links)audit.counts[link.state]=(audit.counts[link.state]||0)+1
+  return {events,links,audit,status:coverage(state,events)}
+}
+
+export function csv(lines){
+  // Quoted fields still need protection against spreadsheet formula evaluation.
+  function cell(value){
+    const text=String(value??'').replaceAll('"','""')
+    return '"'+(/^\s*[=+@-]/.test(text)?"'":'')+text+'"'
+  }
+  return '\ufeff'+lines.map(row=>row.map(cell).join(',')).join('\r\n')
+}
+export function report(links){
+  return csv([['Event','Platform','Team size','Application page','HTTP','Result','Check detail','Checked at (UTC)'],
+    ...links.map(e=>[e.title,e.platform,e.team||'Unlisted',e.url,e.code,e.state,e.reason,e.checked?new Date(e.checked).toISOString():''])])
+}

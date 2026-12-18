@@ -66,10 +66,11 @@ export function inspect({code,body='',final,method},original){
   const result={code,final,state:'reached',reason:'Page responded'}
   const flag=(state,reason)=>({...result,state,reason})
   if ([404,410].includes(code))return flag('broken','Page not found')
-  if ([401,403,405,429,451].includes(code))return flag('blocked','Site limited verification')
+  if (code===401)return flag('signin','Sign-in required')
+  if ([403,405,429,451].includes(code))return flag('blocked','Site limited verification')
   if (code<200 || code>=300)return flag('unknown','Server error')
   const url=new URL(final)
-  if(/\/(login|signin|sign-in|auth|captcha)([/?]|$)/i.test(url.pathname))return flag('blocked','Sign-in required')
+  if(/\/(login|signin|sign-in|auth)([/?]|$)/i.test(url.pathname))return flag('signin','Sign-in required')
   if(url.pathname==='/' && new URL(original).pathname!=='/')return flag('unknown','Redirect to homepage')
   if(method==='HEAD')return flag('reached','HTTP headers only')
   if(!body.trim())return flag('unknown','Empty page')
@@ -86,6 +87,7 @@ export function inspect({code,body='',final,method},original){
   const details={}
   details.team=short($('p,dt').filter((_,el)=>short($(el).text()).toLowerCase()==='team size').first().next().text())
   if(!details.team)details.team=text.match(/team size\s*:?\s*((?:\d{1,2}\s*(?:-|–|to)\s*)?\d{1,2}\b|individual|solo)/i)?.[1]
+  if(!details.team)details.team=text.match(/team must (?:consist of|have)\s*(\d{1,2}\s*(?:–|-|to)\s*\d{1,2})/i)?.[1]
   if(!details.team||details.team.length>45)delete details.team
   const action=/apply (now|with)|register (now|here|for)|participate now|join hackathon|submit (?:your )?(proposal|application)/i.test(text)
   const form=/^(form\.jotform\.com|docs\.google\.com)$/.test(url.hostname)&&$('form').find('input:not([type=hidden]),textarea,select').length>0

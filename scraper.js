@@ -100,8 +100,9 @@ export function results(state, now=Date.now()) {
   return {events:[...events.values()].sort((a,b)=>(a.deadline || 'z').localeCompare(b.deadline || 'z')),status}
 }
 
-export async function scrape(force=false,retry=false) {
+export async function scrape(force=false,retry=false,ids=[]) {
   const previous=await readCache()
+  for(const id of ids)if(previous[id])previous[id]={...previous[id],error:true,checked:0}
   if(retry)for(const snapshot of Object.values(previous))if(snapshot.error)snapshot.checked=0
   const state = await collect(previous,download,Date.now(),force)
   await mkdir('.cache',{recursive:true})
@@ -114,6 +115,6 @@ export async function scrape(force=false,retry=false) {
 }
 
 if (import.meta.main) {
-  const state = await scrape(false,process.argv.includes('--retry'))
+  const state = await scrape(false,process.argv.includes('--retry'),process.argv.slice(2).filter(id=>Object.hasOwn(targets,id)))
   if (Object.values(state).every(s=>s.error)) process.exitCode=1
 }

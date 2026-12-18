@@ -31,12 +31,14 @@ export function assignCategory(row){
 const reviewed={
   ownly:{title:'A&T Ownlython 2027',org:'A&T Ownly',team:'1–3',platform:'Hack2skill',mode:'Online',city:'',category:'Company',
     fee:'Paid entry',prize:'₹25,000+',date:'25 Dec 2026',eligibility:'Students, graduates and working professionals across India.',
-    note:'The organizer lists separate fees for the idea round and shortlisted teams.'},
+    alternate:{platform:'Google Forms',url:'https://docs.google.com/forms/d/e/1FAIpQLSd6SqA3KxOn5mFyW_pukOpv4aDP8RP8rmjuZo8uGjaQOEar0w/viewform?usp=header'},
+    conflict:true,note:'Dates differ. Hack2skill lists 25 December. The organizer’s round 1 form lists 28 December and a January 2027 final. Confirm the deadline before paying any fee.'},
   prp:{title:"PRPCEM Hackathon ’27",org:'PRPCEM',team:'3–5',platform:'Hack2skill',mode:'Hybrid',city:'Amravati',category:'College',
-    date:'18 Dec 2026',eligibility:'Engineering, diploma, IT and management students.',
-    note:'Follow both registration steps on the event page. Shortlisted teams attend the Amravati final.'},
+    fee:'Paid entry',date:'18 Dec 2026',eligibility:'Students in teams of 3–5 with at least one female student and a mentor.',
+    alternate:{platform:'Google Forms',url:'https://forms.gle/KMoxpYEQMjpJ2hZX9'},
+    note:'Register on Hack2skill first, then complete the linked Google Form. Both steps require sign-in. Shortlisted teams attend the Amravati final.'},
   nirman:{title:'Bhasha Nirman Hackathon',org:'UPDESCO & Digital India BHASHINI Division',platform:'BHASHINI',mode:'Check rules',city:'',category:'Government',
-    reviewUntil:'22 Dec 2026',note:'Uttar Pradesh language technology challenge. No confirmed registration deadline. Check the latest government notice.'}
+    date:'21 Dec 2026',note:'UPDESCO and BHASHINI invite proposals for Bhojpuri, Braj, Bundelkhandi and Awadhi language technology. Confirm the cutoff time on the notice.'}
 }
 function linkedURL($,source,pattern){
   const href=$('a[href]').filter((_,a)=>pattern.test(clean($(a).text()))).first().attr('href')
@@ -71,9 +73,9 @@ export function directoryPage(id,html,url,now=Date.now()){
   $('style,script,noscript').remove()
   const text=clean($('body').text())
   if(reviewed[id]){
-    const {date,reviewUntil,...lead}=reviewed[id]
-    const until=dayEnd(date||reviewUntil)
-    const entry={...lead,id,url,source:url,reviewed:true,...(date?{deadline:until,dateOnly:true}:{until})}
+    const {date,...lead}=reviewed[id]
+    const until=dayEnd(date)
+    const entry={...lead,id,url,source:url,reviewed:true,deadline:until,dateOnly:id==='nirman',browserChecked:'2026-12-18T12:23:00+05:30'}
     return {kind:'Reviewed',rows:Date.parse(until)>now?[entry]:[]}
   }
   if(/just a moment|captcha|request rejected|access denied/i.test($('title').text()) || text.length<90)
@@ -96,7 +98,7 @@ export function directoryPage(id,html,url,now=Date.now()){
       title:'Simhasth 2028 · Grand Innovation Challenge',category:'Government',mode:'Check rules',city:'Ujjain',
       eligibility:'Enterprises and academic institutions. Confirm requirements for the chosen track.',
       deadline:dayEnd('28 Dec 2026'),dateOnly:true,reviewed:true,application:'View proposal form',
-      note:'Proposal challenge for Ujjain, covering mobility, safety, sanitation and logistics. Deadline from the official timeline.'}]}
+      note:'Google sign-in is required. Proposal challenge for Ujjain, covering mobility, safety, sanitation and logistics. Deadline from the official timeline.'}]}
   }
   const isIndex=id==='states'||id==='union'
   const leads=new Map(), items=[]
@@ -145,7 +147,7 @@ export function coverage(state,events){
     const kind=manual?'Manual':main.error?'Unavailable':main.kind||(!records.length?'Pending':id==='unstop'?'Feed + pages':'Feed')
     const reason=manual?'Search public announcements manually':main.reason||''
     const url=manual?'https://www.google.com/search?q=site%3Alinkedin.com%2Fposts+hackathon+India+register&tbs=qdr:m':
-      targets[id]||main.url||item.reference
+      (feedPlatforms.includes(id)||id==='unstop'||id==='ksum'||id==='hc')?item.reference:targets[id]||main.url||item.reference
     return {...item,url,kind,reason,count:total,checked:main.checked,success:main.success,leads:main.leads||[]}
   })
 }

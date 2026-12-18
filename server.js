@@ -1,41 +1,47 @@
 import {createServer} from 'node:http'
 import {readFile} from 'node:fs/promises'
 import {extname} from 'node:path'
-import {readCache, results, scrape, download} from './scraper.js'
-import {unstopDetails} from './collectors.js'
+import {readCache, results, scrape, sources} from './scraper.js'
+import {audit,readLinks,sixHours} from './links.js'
+import {panel,report,nextRun} from './panel.js'
 
 const types = {'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.woff2':'font/woff2','.webp':'image/webp','.svg':'image/svg+xml'}
-const hour = 3600000
-
 export async function app() {
   let state = await readCache()
-  let running
-  const details = new Map()
-  let nextDetail = 0
+  const checks = await readLinks()
+  let running, timer, refreshError
+  let next = nextRun(state)
+  let last = Object.keys(state).length ? next-sixHours : 0
+  const schedule = () => {
+    clearTimeout(timer)
+    timer=setTimeout(()=>refresh(true), Math.max(1,next-Date.now()))
+    timer.unref()
+  }
 
-  function refresh() {
-    running ??= scrape().then(newState => {state=newState}).finally(()=>{running=undefined})
+  function refresh(scheduled=false){
+    if(running)return running
+    const started=Date.now()
+    const due=scheduled||started>=next
+    if(due){
+      last=started
+      next=started+sixHours
+    }
+    running=(async()=>{
+      refreshError=''
+      if(due||sources.some(([key,,url])=>!state[key]||state[key].url!==url||state[key].error&&started-state[key].checked>=600000)){
+        state=await scrape(due)
+      }
+      const {events}=results(state)
+      await audit(events,checks,{force:due})
+    })().catch(e=>{
+      console.error('Update failed:',e.message)
+      refreshError='Update failed. Showing the last available listings.'
+    }).finally(()=>{running=undefined;schedule()})
     return running
   }
-  function listings() {
-    const data = results(state)
-    for (const row of data.events) {
-      const detail = details.get(row.id)
-      if (detail && detail.checked >= Math.max(row.checked,Date.now()-hour)) Object.assign(row,detail.data)
-    }
-    data.events = data.events.filter(row => !row.closed && (!row.deadline || Date.parse(row.deadline)>Date.now()))
-    return {...data,refreshing:!!running}
-  }
-  async function detail(row) {
-    const record = details.get(row.id)
-    if (record && record.checked > Math.max(Date.now()-hour,row.checked-1)) return record.data
-    if (Date.now() < nextDetail) return {}
-    const target = new URL(row.url)
-    if (target.origin !== 'https://unstop.com' || !/^\/hackathons\/[\w-]+\/?$/.test(target.pathname)) return {}
-    nextDetail = Date.now()+1200
-    const data = unstopDetails(await download(target.origin+target.pathname.replace(/\/$/,'')+'/amp'))
-    details.set(row.id,{data,checked:Date.now()})
-    return data
+  function listings(){
+    const {links,...listing}=panel(state,checks)
+    return {...listing,last,next,refreshError,refreshing:!!running}
   }
 
   const server = createServer(async (req,res)=>{
@@ -52,15 +58,22 @@ export async function app() {
         if (req.headers['sec-fetch-site']==='cross-site') return json({},403)
         if (url.pathname==='/api/refresh') {
           if (req.method!=='POST') return json({},405)
-          await refresh()
+          refresh()
           return json(listings())
         }
         if (req.method!=='GET') return json({},405)
-        if (url.pathname==='/api/events') return json(listings())
+        if (url.pathname==='/api/registration-links.csv'){
+          res.writeHead(200,{'Content-Type':'text/csv;charset=utf-8','Content-Disposition':'attachment; filename="hackhunt-registration-links.csv"','Cache-Control':'no-store'})
+          return res.end(report(panel(state,checks).links))
+        }
+        if (url.pathname==='/api/events') {
+          if (timer && Date.now()>=next) refresh()
+          return json(listings())
+        }
         if (url.pathname==='/api/details') {
           const row=listings().events.find(row=>row.id===url.searchParams.get('id'))
           if (!row) return json({},404)
-          return json(await detail(row))
+          return json(checks[row.url]?.details || {})
         }
         return json({},404)
       }
@@ -77,6 +90,7 @@ export async function app() {
       json({error:'Could not complete the request.'},502)
     }
   })
+  server.on('close',()=>clearTimeout(timer))
   return {server,refresh}
 }
 
@@ -85,8 +99,6 @@ if (import.meta.main) {
   const port = Number(process.env.PORT||4173)
   server.listen(port,'127.0.0.1',()=>{
     console.log('HackHunt running at http://127.0.0.1:'+port)
-    const update = () => refresh().catch(error=>console.error(error.message))
-    update()
-    setInterval(update,hour).unref()
+    refresh()
   })
 }
