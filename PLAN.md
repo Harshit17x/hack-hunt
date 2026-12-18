@@ -2,7 +2,7 @@
 
 The first screen should answer **“Which hackathons in India can I apply to today, and where do I register?”** Show open opportunities first, sorted by the nearest registration deadline. Give government opportunities their own filter from day one.
 
-The [source register](sources.csv) contains 36 starting points for implementation. These include directories, programme pages, access policies and past announcements. They are research leads. No collector has been activated yet.
+The [source register](sources.csv) contains 36 starting points for implementation. These include directories, programme pages, access policies and past announcements. This document records the original roadmap. See the [running version and source coverage](README.md) for the implemented features.
 
 ## 1. What the panel will show
 
