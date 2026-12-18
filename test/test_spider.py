@@ -62,3 +62,18 @@ class IndiaDiscovery(unittest.TestCase):
         self.assertEqual([k[0] for k in candidates('internshala',doc,self.now)],['https://internshala.com/event'])
         for bad in ['javascript:alert(1)','//x:y@example.com/foo','http://example.com','#form']:
             self.assertFalse(url_for(doc.url,bad))
+
+    def test_mygov_mixed_archive_and_live_calls(self):
+        def card(name, label):
+            return f'''<div class="challenge_item">{label}<div class="chl-title"><a href="#">{name} Hackathon</a></div>
+                      <a href="/event/{name}">View</a></div>'''
+        doc = page('govchallenge',card('AI','SUBMISSION CLOSED')+card('Water','01/01/2026 - 15/12/2026')+
+                   card('Rural','SUBMISSION OPEN 05/12/2026 - 05/01/2027'))
+        rows, leads = official('govchallenge', doc, self.now)
+        self.assertEqual([x['name'] for x in leads], ['Rural Hackathon'])
+        self.assertFalse(rows)
+
+    def test_shortlisted_teams_later_cutoff_is_not_open_registration(self):
+        doc=page('nit','''Team Registration Closed. Student hackathon 2027·JAN 9-10
+                  <a href="hackflyer2027.pdf">Flyer</a>Registration closes 25 Dec 2026 for shortlisted teams''')
+        self.assertEqual(official('nit',doc,self.now),([],[]))

@@ -218,6 +218,29 @@ def official(key,page,now):
     source=SITES[key]
     body=text(page.css('body'))
     records,leads=[],{}
+    if key=='govchallenge':
+        # MyGov mixes archived submissions and open calls in the same result list.
+        for card in page.css('.challenge_item'):
+            name=text(card.css('.chl-title'))
+            label=text(card)
+            if not BUILD.search(name) or SKIP.search(name) or FOREIGN.search(name):
+                continue
+            if re.search(r'closed|ended|results|concluded|winner',label,re.I):
+                continue
+            dates=re.findall(r'\b(\d\d)/(\d\d)/(20\d\d)\b',label)
+            if dates:
+                try:
+                    day,month,year=map(int,dates[-1])
+                    if datetime(year,month,day,23,59,59,tzinfo=IST)<now:
+                        continue
+                except ValueError:
+                    continue
+            for link in card.css('a[href]::attr(href)').getall():
+                url=url_for(page.url,link)
+                if url and urlsplit(url).hostname=='innovateindia.mygov.in':
+                    leads[url]=name[:155]
+                    break
+        return [],[dict(name=name,url=url) for url,name in leads.items()]
     if key=='junction':
         route=page.css('a[href="https://polyground.app/events/junction2027"]::attr(href)').get()
         end=re.search(r'19 Dec 2026 Registrations on Polyground',body)
@@ -238,6 +261,8 @@ def official(key,page,now):
             if url and date and len(parts)>4 and datetime.fromisoformat(date)>now:
                 leads[url]=parts[2]+' · '+parts[0]+' · '+parts[3]
         return [],[dict(name=name,url=link) for link,name in leads.items()]
+    if key=='nit' and 'Team Registration Closed' in body:
+        return [],[]
     if key=='nit' and 'student hackathon' in body.lower() and 'JAN 9-10' in body and now<parse_day('9 Jan 2027'):
         flyer=url_for(page.url,page.css('a[href$="hackflyer2027.pdf"]::attr(href)').get())
         if flyer:
@@ -267,17 +292,19 @@ def official(key,page,now):
             continue
         if not name or len(name)>190 or SKIP.search(summary) or not BUILD.search(name+' '+summary):
             continue
-        if key in ('govchallenge','biharcyber') and re.search('closed|results|finalist|winner|archived|past events',body,re.I):
+        if key=='biharcyber' and re.search('closed|results|finalist|winner|archived|past events',body,re.I):
             continue
         if re.search(r'closed|winners|concluded|grand finale|register / login|past hackathon',summary,re.I):
             continue
+        if key=='upmission':
+            name=re.split(r'\s+(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun),',re.sub(r'^\d+\s+','',summary))[0]
         if not BUILD.search(name):
             if not re.search('view|apply|register|notice|details|download',name,re.I):
                 continue
             name=summary[:154]
         if not re.search(r'\b(?:20\d\d|register|apply|hackathon|hackfest|buildathon)\b',name,re.I) or len(name)<13:
             continue
-        if key in ('hackquest','mlhevents','hackathonindia') and not INDIA.search(summary):
+        if key in ('hackquest','hackathonindia') and not INDIA.search(summary):
             continue
         end=cutoff(summary)
         if FOREIGN.search(summary) or (end and end<now):
@@ -336,6 +363,14 @@ class IndiaSpider(scrapy.Spider):
         if key not in LIMITS:
             rows,leads=official(key,response,self.now)
             result.update(rows=rows,leads=leads)
+            if key in ('nit','uprite','biharcyber'):
+                body=text(response.css('body'))
+                if key=='nit' and 'Team Registration Closed' in body:
+                    result['excluded']=[dict(name='RCAI 2027 AI Hackathon',url=response.url,reason='Team registration closed')]
+                elif key=='uprite' and (cutoff(body) or self.now)<self.now:
+                    result['excluded']=[dict(name='AI Samadhan Hackathon',url=response.url,reason='Application deadline passed')]
+                elif key=='biharcyber' and 'See Final Result' in body:
+                    result['excluded']=[dict(name='Bihar Cyber Hackathon',url=response.url,reason='Final result published')]
             return
         for url,title,summary in candidates(key,response,self.now):
             yield scrapy.Request(url,callback=self.detail,errback=self.failed,
