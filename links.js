@@ -84,13 +84,11 @@ export function inspect({code,body='',final,method},original){
   }
   if(!text && !$('form').length)return flag('unknown','Requires JavaScript')
   const details={}
-  if(url.hostname.endsWith('.devfolio.co')){
-    details.team=short($('p').filter((_,el)=>short($(el).text()).toLowerCase()==='team size').first().next().text())
-  }
+  details.team=short($('p,dt').filter((_,el)=>short($(el).text()).toLowerCase()==='team size').first().next().text())
   if(!details.team)details.team=text.match(/team size\s*:?\s*((?:\d{1,2}\s*(?:-|–|to)\s*)?\d{1,2}\b|individual|solo)/i)?.[1]
   if(!details.team||details.team.length>45)delete details.team
   const action=/apply (now|with)|register (now|here|for)|participate now|join hackathon|submit (?:your )?(proposal|application)/i.test(text)
-  const form=$('form').find('input:not([type=hidden]),textarea,select').length>0
+  const form=/^(form\.jotform\.com|docs\.google\.com)$/.test(url.hostname)&&$('form').find('input:not([type=hidden]),textarea,select').length>0
   return {...result,details,...(action||form ? {state:'action',reason:form?'Form fields found':'Application action found'}:{})}
 }
 
@@ -147,12 +145,4 @@ export async function audit(rows,checks,{onProgress=()=>{},force=false}={}){
   await Promise.all(Array.from({length:4},worker))
   await checkpoint()
   return checks
-}
-
-if(import.meta.main){
-  const {readCache,results}=await import('./scraper.js')
-  const {events}=results(await readCache())
-  const checks=await audit(events,await readLinks(),{onProgress:(n,t)=>{if(n%10===0||n===t)console.log(n+'/'+t)}})
-  const all=destinations(events).map(u=>checks[u])
-  console.log(Object.fromEntries(Object.entries(Object.groupBy(all,a=>a.state)).map(([k,items])=>[k,items.length])))
 }

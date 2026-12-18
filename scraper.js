@@ -1,19 +1,23 @@
 import {readFile, mkdir, rename, writeFile} from 'node:fs/promises'
 import {setTimeout as wait} from 'node:timers/promises'
 import {calendar, cards, govIndia, myGov, mission, hackClub, kerala, brabble, platformListing} from './collectors.js'
+import {assignCategory, newSources} from './directory.js'
+import {targets} from './endpoints.js'
+import {publicPage} from './access.js'
+import {sixHours} from './links.js'
 
-const hour = 3_600_000
-// Only configured sources are requested. URLs in listings are outbound links, never fetch targets.
+// The source registry is fixed. Registration destinations have their own restricted link checker.
 export const sources = [
-  ['calendar', 'Brabble calendar', 'https://brabble.ai/feed/hackathons.ics', calendar, 12],
-  ['latest', 'Brabble listings', brabble, cards, 1],
-  ['offline', 'Brabble venues', brabble+'/offline', cards, 1],
-  ['online', 'Brabble online', brabble+'/online', cards, 1],
-  ['nsm', 'National Supercomputing Mission', 'https://nsmindia.in/human-resource-development/nsm-ai-for-science-hackathon-2027/', mission, 6],
-  ['mygov', 'MyGov Innovate India', 'https://innovateindia.mygov.in/', myGov, 6],
-  ['ogd', 'Open Government Data India', 'https://event.data.gov.in/', govIndia, 6],
-  ['ksum', 'Kerala Startup Mission', 'https://startupmission.kerala.gov.in/api/public/events/latest', kerala, 6],
-  ['hc', 'Hack Club Hackathons', 'https://hackathons.hackclub.com/api/events/upcoming/', hackClub, 6]
+  ['calendar', 'Brabble calendar', 'https://brabble.ai/feed/hackathons.ics', calendar],
+  ['latest', 'Brabble listings', brabble, cards],
+  ['offline', 'Brabble venues', brabble+'/offline', cards],
+  ['online', 'Brabble online', brabble+'/online', cards],
+  ['nsm', 'National Supercomputing Mission', 'https://nsmindia.in/human-resource-development/nsm-ai-for-science-hackathon-2027/', mission],
+  ['mygov', 'MyGov Innovate India', 'https://innovateindia.mygov.in/', myGov],
+  ['ogd', 'Open Government Data India', 'https://event.data.gov.in/', govIndia],
+  ['ksum', 'Kerala Startup Mission', 'https://startupmission.kerala.gov.in/api/public/events/latest', kerala],
+  ['hc', 'Hack Club Hackathons', 'https://hackathons.hackclub.com/api/events/upcoming/', hackClub],
+  ...newSources
 ]
 const cache = '.cache/events.json'
 export async function readCache() {
@@ -33,25 +37,33 @@ export async function download(url) {
   return body
 }
 
-export async function collect(previous, fetchText=download, now=Date.now()) {
+export async function collect(previous, fetchText=download, now=Date.now(),force=false) {
   const updated = {}
-  await Promise.all(sources.map(async ([id,name,url,parser,interval],index) => {
+  const pending=sources.entries()
+  async function worker(){
+   for(const [index,[id,name,url,parser]] of pending){
     const before = previous[id]
-    if (before && (now - before.checked < 10*60_000 || (!before.error && now-before.success < interval*hour))) {
+    if (!force && before && (now - before.checked < 10*60_000 || (!before.error && now-before.success < sixHours)) && (!before.url || before.url===url)) {
       updated[id] = before
-      return
+      continue
     }
     // Space out requests to the same host.
-    if (fetchText===download && url.startsWith('https://brabble.ai/')) await wait(index*1100)
+    if (fetchText===download && index<4) await wait(index*1100)
     try {
-      const rows = parser(await fetchText(url),url)
-      updated[id] = {success:now,checked:now,rows}
-      console.log(name, rows.length, 'matches before deduplication')
+      const html=fetchText===download && targets[id] ? (await publicPage(url)).body : await fetchText(url)
+      const parsed=parser(html,url)
+      const data=Array.isArray(parsed)?{rows:parsed}:parsed
+      updated[id] = {success:now,checked:now,url,...data}
+      console.log(name, data.rows.length, 'matches before deduplication')
     } catch (error) {
       console.warn(name, error.message, error.cause?.code ?? '')
-      updated[id] = {...before, checked:now, error:true, rows:before?.rows ?? []}
+      const reason=error.message.includes('certificate')?'Certificate verification failed':
+        error.message.includes('ENOTFOUND')?'Domain not resolved':error.message.includes('aborted')?'Request timed out':error.message.slice(0,90)
+      updated[id] = {...before, url,checked:now, error:true,reason, rows:before?.rows ?? []}
     }
-  }))
+   }
+  }
+  await Promise.all(Array.from({length:6},worker))
   return updated
 }
 
@@ -76,7 +88,7 @@ export function results(state, now=Date.now()) {
         existing.note = 'Listed on multiple platforms. Check the venue and deadline on both before applying.'
         if (row.city && !existing.city) Object.assign(existing,{mode:'Check rules',city:row.city})
       } else if (!existing || existing.checked <= snapshot.success) {
-        events.set(key,{...row,id:key,checked:snapshot.success})
+        events.set(key,{...row,category:assignCategory(row),id:key,checked:snapshot.success})
       }
       if (editionKey) identities.set(editionKey,key)
       identities.set(route,key)
@@ -88,8 +100,10 @@ export function results(state, now=Date.now()) {
   return {events:[...events.values()].sort((a,b)=>(a.deadline || 'z').localeCompare(b.deadline || 'z')),status}
 }
 
-export async function scrape() {
-  const state = await collect(await readCache())
+export async function scrape(force=false,retry=false) {
+  const previous=await readCache()
+  if(retry)for(const snapshot of Object.values(previous))if(snapshot.error)snapshot.checked=0
+  const state = await collect(previous,download,Date.now(),force)
   await mkdir('.cache',{recursive:true})
   const tmp = cache+'.'+process.pid
   await writeFile(tmp,JSON.stringify(state))
@@ -100,6 +114,6 @@ export async function scrape() {
 }
 
 if (import.meta.main) {
-  const state = await scrape()
+  const state = await scrape(false,process.argv.includes('--retry'))
   if (Object.values(state).every(s=>s.error)) process.exitCode=1
 }
