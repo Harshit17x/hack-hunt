@@ -137,3 +137,15 @@ test('noticeboard excludes directory indexes and links government events to thei
   click('#saved')
   assert.ok(get('#board').hidden)
 })
+
+test('one start action reveals the app and releases keyboard focus',async t=>{
+  const {get,click,window}=await mount(t)
+  assert.equal(window.document.activeElement,get('#enter'))
+  assert.ok(get('#app').inert)
+  assert.equal(get('.pixel-name').querySelectorAll('path').length,8)
+  click('#enter')
+  assert.ok(get('#enter').hidden)
+  assert.equal(get('#app').inert,false)
+  assert.equal(window.document.activeElement,get('#app'))
+  assert.ok(get('.card'))
+})

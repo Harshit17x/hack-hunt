@@ -1,5 +1,6 @@
 import '@fontsource/anton/latin.css'
 import './style.css'
+import {startScreen} from './start.js'
 import {createIcons, Bookmark,Megaphone,MessagesSquare,Building2,Download,Monitor,Sun,Moon, ChevronDown, Globe, Search, ArrowRight, ArrowUpRight, ArrowUp, LayoutGrid,
   MapPin, Layers, Landmark, Pause, Play, ArrowDownUp, SlidersHorizontal, Trophy, Users, CalendarDays, X, RefreshCw, Check} from 'lucide'
 
@@ -416,7 +417,7 @@ new ResizeObserver(placeholder).observe($('term'))
 let night=stored('hackhunt-night',false)
 function theme(){
   document.documentElement.classList.toggle('night',night)
-  document.querySelector('meta[name="theme-color"]').content=night?'#18192c':'#fff7e6'
+  document.querySelector('meta[name="theme-color"]').content=night?'#091127':'#101937'
   $('theme').innerHTML=icon(night?'sun':'moon')
   $('theme').title=night?'Switch to day theme':'Switch to night theme'
   $('theme').setAttribute('aria-label',$('theme').title)
@@ -454,5 +455,6 @@ for(const [x,y] of [[58,19],[79,9],[52,67],[90,39],[64,31],[84,69],[96,18]]){
 }
 $('motion').onclick=()=>{paused=!paused;store('hackhunt-paused',paused);motion()}
 motion()
+startScreen(paused)
 render()
 load()
