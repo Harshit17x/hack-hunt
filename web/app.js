@@ -111,6 +111,27 @@ function boards(){
   }
   return {social,notices}
 }
+function governmentDirectory(){
+  const sources=status.filter(s=>['states','union'].includes(s.id)&&s.leads?.length)
+  if(!sources.length)return ''
+  return '<section class="gov-directory"><div><h3>'+icon('landmark')+' Government directory</h3>'+
+    '<p>Explore more official sites by region or ministry. These links open government directories and agency pages.</p></div>'+
+    sources.map(source=>{
+      const title=source.id==='states'?'States and union territories':'Union ministries and departments'
+      return '<div class="agency"><label>'+title+'<select data-agency="'+source.id+'">'+
+        '<option value="">Choose from '+source.leads.length+'</option>'+
+        source.leads.map(item=>'<option value="'+esc(item.url)+'">'+esc(item.name)+'</option>').join('')+
+        '</select></label><a aria-label="Open selected government website" target="_blank" rel="noopener noreferrer">'+icon('arrow-up-right')+'</a></div>'
+    }).join('')+'</section>'
+}
+$('board').addEventListener('change',event=>{
+  if(!event.target.matches('[data-agency]'))return
+  const select=event.target
+  const anchor=select.closest('.agency').querySelector('a')
+  if(!select.value){anchor.removeAttribute('href');return}
+  anchor.href=select.value
+  anchor.setAttribute('aria-label','Open '+select.selectedOptions[0].text)
+})
 function renderBoard(items){
   const posts=channel==='social'
   const networks=status.filter(s=>s.category==='Social')
@@ -139,7 +160,7 @@ function renderBoard(items){
   $('board').innerHTML='<div class="board-intro"><h2>'+heading+'</h2><p>'+esc(help+scope)+'</p></div>'+
     '<div class="board-options" role="group" aria-label="Select a source">'+['',...groups].map(filter).join('')+queryTag+'</div>'+
     '<div class="grid reveal" aria-live="polite">'+(results.length?results.map(itemCard).join(''):'<p class="empty">'+
-      (loading?'Checking sources…':posts?'No matching posts. Try a public search below.':'No matching notices. Try a different source or keyword.')+'</p>')+'</div>'+search
+      (loading?'Checking sources…':posts?'No matching posts. Try a public search below.':'No matching notices. Try a different source or keyword.')+'</p>')+'</div>'+search+(posts?'':governmentDirectory())
   draw($('board'))
 }
 function render(reset=true,reveal=reset){

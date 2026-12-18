@@ -117,12 +117,17 @@ test('community search, matching event, source-specific empty state and return t
   assert.ok(!get('#results').hidden)
 })
 test('noticeboard excludes directory indexes and links government events to their evidence',async t=>{
-  const {get,click}=await mount(t,{
+  const {get,click,window}=await mount(t,{
     states:{rows:[],kind:'Directory',leads:[{name:'State index',url:'https://example.org/state'}]},
     iitmadras:{rows:[],kind:'Monitor',leads:[{name:'IIT hackathon',url:'https://example.org/call'}]}
   })
   click('[data-channel=notices]')
   assert.equal(get('#noticeTotal').textContent,'2')
+  const agency=get('[data-agency=states]')
+  assert.equal(get('.agency a').hasAttribute('href'),false)
+  agency.selectedIndex=1
+  agency.dispatchEvent(new window.Event('change',{bubbles:true}))
+  assert.equal(get('.agency a').href,'https://example.org/state')
   click('[data-board=Campus]')
   assert.equal(get('.dispatch a').href,'https://example.org/call')
   click('[data-board=Government]')
