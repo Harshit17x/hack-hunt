@@ -312,3 +312,6 @@ header,.hero,.art:after{transition:background-color .3s}
 .paused *{transition:none!important}
 @media(max-width:760px){.gust{height:52vw}}
 @media(prefers-reduced-motion:reduce){.reveal .card,.spark:before,.gust path{animation:none}}
+
+.hosting small{background:#ffebc1;color:#75360a;border-radius:4px;padding:3px 6px;font-size:11px}
+.night .hosting small{background:#533932;color:#ffc99d}

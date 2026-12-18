@@ -128,6 +128,11 @@ export function directoryPage(id,html,url,now=Date.now()){
 
 export const newSources=Object.entries(targets).map(([id,url])=>[id,sourceName(id),url,(html,source)=>directoryPage(id,html,source)])
 const aliases={brabble:['latest','online','offline','calendar'],unstop:['latest','online','offline','calendar'],hack2skill:['hack2skill','ownly','prp'],bhashini:['bhashini','nirman']}
+// Historical evidence only. Never use a previous edition as a live registration.
+const reviewedHistory={
+  gujarat:'Reviewed 18 Dec 2026 · Hack The Hurdle had an extended cutoff of 13 Dec 2026.',
+  infosys:'Reviewed 18 Dec 2026 · The HackWithInfy 2026 schedule ended in November.'
+}
 const brands={infosys:/infosys|hackwithinfy/i,jpmorgan:/jp\s?morgan|code for good/i,flipkart:/flipkart/i,hcl:/hcltech|hcl tech/i,walmart:/walmart|sparkathon/i,
   isro:/\bisro\b|bharatiya antariksh/i,banks:/bank of baroda|public sector bank/i,sih:/smart india hackathon/i,indiaai:/indiaai mission/i,
   iitk:/iit kanpur|iit\),? kanpur/i,iitd:/iit delhi|iit\),? delhi/i,iitgn:/iit gandhinagar|iit\),? gandhinagar/i}
@@ -148,6 +153,6 @@ export function coverage(state,events){
     const reason=manual?'Search public announcements manually':main.reason||''
     const url=manual?'https://www.google.com/search?q=site%3Alinkedin.com%2Fposts+hackathon+India+register&tbs=qdr:m':
       (feedPlatforms.includes(id)||id==='unstop'||id==='ksum'||id==='hc')?item.reference:targets[id]||main.url||item.reference
-    return {...item,url,kind,reason,count:total,checked:main.checked,success:main.success,leads:main.leads||[]}
+    return {...item,url,kind,reason,count:total,checked:main.checked,success:main.success,history:main.error?reviewedHistory[id]:undefined,leads:main.leads||[]}
   })
 }

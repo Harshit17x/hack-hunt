@@ -6,9 +6,9 @@ import {audit,readLinks,sixHours} from './links.js'
 import {panel,report,nextRun} from './panel.js'
 
 const types = {'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.woff2':'font/woff2','.webp':'image/webp','.svg':'image/svg+xml'}
-export async function app() {
-  let state = await readCache()
-  const checks = await readLinks()
+export async function app({loadState=readCache,loadChecks=readLinks,update=scrape,check=audit}={}) {
+  let state = await loadState()
+  const checks = await loadChecks()
   let running, timer, refreshError
   let next = nextRun(state)
   let last = Object.keys(state).length ? next-sixHours : 0
@@ -29,10 +29,10 @@ export async function app() {
     running=(async()=>{
       refreshError=''
       if(due||sources.some(([key,,url])=>!state[key]||state[key].url!==url||state[key].error&&started-state[key].checked>=600000)){
-        state=await scrape(due)
+        state=await update(due)
       }
       const {events}=results(state)
-      await audit(events,checks,{force:due})
+      await check(events,checks,{force:due})
     })().catch(e=>{
       console.error('Update failed:',e.message)
       refreshError='Update failed. Showing the last available listings.'

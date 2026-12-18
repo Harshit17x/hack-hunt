@@ -72,6 +72,7 @@ function saveButton(e){
   return '<button class="mark" aria-label="'+(on?'Unsave ':'Save ')+esc(e.title)+'" aria-pressed="'+on+'" data-save="'+esc(e.id)+'" title="'+(on?'Remove bookmark':'Save hackathon')+'">'+icon('bookmark')+'</button>'
 }
 function card(e) {
+  const caution=e.conflict?'Dates differ':({signin:'Sign-in required',unknown:'Check link',blocked:'Restricted',reached:'Response only',pending:'Checking link'})[e.check?.state]
   const status=!active(e)?'Closed':e.unlisted?'Check availability':e.deadline?'Closes '+day.format(new Date(e.deadline)):'Check dates'
   const urgent=active(e) && Date.parse(e.deadline)-Date.now()<=86400000
   const field=(name,label,style='')=>'<span class="'+style+'">'+icon(name)+esc(label)+'</span>'
@@ -79,7 +80,7 @@ function card(e) {
   const modeIcon={'Online':'globe','In-person':'map-pin','Hybrid':'layers'}[e.mode]||'calendar-days'
   return '<article class="card" data-event="'+esc(e.id)+'">'+
     '<div class="card-top">'+tile(e)+'<div><h3><button data-details="'+esc(e.id)+'">'+esc(e.title)+'</button></h3><p title="'+esc(e.org)+'">'+esc(e.org)+'</p></div>'+saveButton(e)+'</div>'+
-    '<div class="hosting">'+field('monitor',e.platform)+field('users',size)+'</div>'+
+    '<div class="hosting">'+field('monitor',e.platform)+field('users',size)+(caution?'<small>'+esc(caution)+'</small>':'')+'</div>'+
     '<div class="meta">'+field(modeIcon,e.mode,{'Online':'online','Hybrid':'hybrid','In-person':'onsite'}[e.mode])+(e.city?field(e.mode==='In-person'?'landmark':'map-pin',e.city):'')+
     (e.prize?field('trophy',e.prize):'')+'</div>'+
     '<div class="card-bottom">'+field('calendar-days',status,urgent?'urgent':'')+'<span class="details">Details '+icon('arrow-up-right')+'</span></div></article>'
@@ -88,10 +89,11 @@ function render(reset=true,reveal=reset){
   if(reset)limit=12
   const list=matching()
   $('saved').setAttribute('aria-pressed',savedOnly)
-  $('heading').textContent=savedOnly?'Saved hackathons':'Open hackathons'
   const open=savedOnly?list:list.filter(event=>event.deadline)
   const undated=savedOnly?[]:list.filter(event=>!event.deadline)
-  $('count').textContent=loading&&!list.length?'…':open.length
+  const onlyUndated=undated.length&&!open.length
+  $('heading').textContent=savedOnly?'Saved hackathons':onlyUndated?'Check registration dates':'Open hackathons'
+  $('count').textContent=loading&&!list.length?'…':onlyUndated?undated.length:open.length
   $('more').hidden=limit>=list.length
   $('sortValue').textContent=$('sort').selectedOptions[0].text
   all('[data-quick]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.quick===quick && (!!quick||!selected().length)))
@@ -104,7 +106,7 @@ function render(reset=true,reveal=reset){
   $('grid').setAttribute('aria-busy',loading)
   $('grid').innerHTML=open.slice(0,limit).map(card).join('')
   if (undated.length && limit>open.length) {
-    $('grid').innerHTML+='<h2 class="pending">Check registration dates</h2>'+undated.slice(0,limit-open.length).map(card).join('')
+    $('grid').innerHTML+=(onlyUndated?'':'<h2 class="pending">Check registration dates</h2>')+undated.slice(0,limit-open.length).map(card).join('')
   }
   if (!list.length) {
     const empty=savedOnly&&!bookmarks.size
@@ -181,7 +183,7 @@ function sourceRow(s){
   const extra=(s.leads||[]).length?'<details class="leads"><summary>'+s.leads.length+
     (s.kind==='Directory'?' directory links':' notices to review')+'</summary>'+s.leads.map(l=>link(l.url,l.name)).join('')+'</details>':''
   const time=s.checked?'Checked '+full(s.checked):''
-  const description=[s.reason,time].filter(Boolean).join(' · ')
+  const description=[s.reason,s.history,time].filter(Boolean).join(' · ')
   return '<div class="source-row"><div>'+link(s.url,s.name)+'<small>'+esc(description)+'</small>'+extra+'</div>'+
     '<div class="source-kind"><b class="'+(s.kind==='Unavailable'||s.kind==='Manual'?'attention':'')+'">'+esc(s.kind)+'</b>'+
     '<small>'+s.count+(s.count===1?' match':' matches')+'</small></div></div>'

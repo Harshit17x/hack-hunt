@@ -21,3 +21,27 @@ test('local read API works without login and rejects unknown sources and files',
   assert.equal((await get('/.cache/events.json')).status,404)
   assert.equal((await get('/.git/config')).status,404)
 })
+
+test('a six-hour tick refreshes listings and links even without a browser, with no overlapping cycles',async t=>{
+  const interval=6*60*60*1000
+  t.mock.timers.enable({apis:['setTimeout','Date'],now:Date.UTC(2026,11,18)})
+  const times=[],checks=[]
+  const {server,refresh}=await app({
+    loadState:async()=>({}),loadChecks:async()=>({}),
+    update:async force=>{assert.ok(force);times.push(Date.now());return {}},
+    check:async(_,__,options)=>checks.push(options.force)
+  })
+  t.after(()=>server.emit('close'))
+  const first=refresh()
+  assert.equal(first,refresh())
+  await first
+  t.mock.timers.tick(interval-1)
+  assert.equal(times.length,1)
+  t.mock.timers.tick(1)
+  assert.equal(times.length,2)
+  await refresh()
+  t.mock.timers.tick(interval)
+  await refresh()
+  assert.equal(times[2]-times[0],interval*2)
+  assert.deepEqual(checks,[true,true,true])
+})
