@@ -12,15 +12,15 @@ const now=Date.now()
 const event={title:'Build India',org:'India Builders',city:'Pune',mode:'Hybrid',url:'https://apply.example.org/',platform:'Portal',
   team:'2–4',availability:'Apply button visible',category:'Company',deadline:new Date(now+86400000).toISOString(),id:'one',check:{state:'action',checked:now,reason:'Application action found'}}
 const events=[event,{...event,title:'State challenge',category:'Government',id:'two',team:'',availability:'Broken application step',applicationStep:{platform:'Extra',url:'https://bad.example.org/',check:{state:'broken',reason:'Page not found'}},alternate:{platform:'Forms',url:'https://forms.example.org/',check:{state:'signin',reason:'Sign-in required'}}}]
-async function mount(t,snapshots={}){
-  const {window}=new JSDOM(html,{url:'http://localhost:4173',runScripts:'outside-only'})
+async function mount(t,snapshots={},overrides={},hash=''){
+  const {window}=new JSDOM(html,{url:'http://localhost:4173/'+hash,runScripts:'outside-only'})
   t.after(()=>window.close())
   window.matchMedia=()=>({matches:false})
   window.ResizeObserver=class{observe(){}}
   window.HTMLElement.prototype.scrollIntoView=()=>{}
   window.HTMLDialogElement.prototype.showModal=function(){this.open=true}
   window.HTMLDialogElement.prototype.close=function(){this.open=false;this.dispatchEvent(new window.Event('close'))}
-  window.fetch=async()=>({ok:true,json:async()=>({events,status:coverage(snapshots,[]),last:now,next:now+sixHours,refreshing:false,audit:{total:3,checked:3,counts:{signin:1,action:2}}})})
+  window.fetch=async()=>({ok:true,json:async()=>({events,status:coverage(snapshots,[]),last:now,next:now+sixHours,refreshing:false,audit:{total:3,checked:3,counts:{signin:1,action:2}},...overrides})})
   window.eval(bundle.outputFiles[0].text)
   await new Promise(resolve=>setImmediate(resolve))
   const get=selector=>window.document.querySelector(selector)
@@ -148,4 +148,36 @@ test('one start action reveals the app and releases keyboard focus',async t=>{
   assert.equal(get('#app').inert,false)
   assert.equal(window.document.activeElement,get('#app'))
   assert.ok(get('.card'))
+})
+
+test('Gujarat deep link includes sponsored future and campus listings and separates closed state calls',async t=>{
+  const incoming={...event,category:'College',id:'gujarat',region:'Gujarat',city:'Ahmedabad',governmentRole:'Government-sponsored',
+    opens:new Date(now+200000).toISOString(),availability:'Opens later',title:'TechFest',agency:'GUJCOST',topics:['Robotics'],stages:['Pitch','Final'],steps:'First register a team.'}
+  const archived=[{title:'HackTheHurdle 2026',org:'STBI',region:'Gujarat',deadline:'2026-12-13',url:'https://example.org/closed'}]
+  const {get,click,window}=await mount(t,{},{
+    events:[incoming,{...event,category:'College',title:'Surat College',region:'Gujarat',city:'Surat'},event],archived
+  },'#gujarat')
+  assert.ok(get('#enter').hidden)
+  assert.equal(get('#heading').textContent,'Gujarat hackathons')
+  assert.equal(get('#count').textContent,'2')
+  assert.equal(get('#govTotal').textContent,'1')
+  assert.ok(get('#past').open)
+  assert.match(get('#history').textContent,/HackTheHurdle.*Closed 13 Dec 2026/)
+  assert.ok(!get('#history [data-details]'))
+  assert.match(get('.card').textContent,/Opens /)
+  click('[data-details="gujarat"]')
+  assert.match(get('#body').textContent,/GUJCOST/)
+  assert.match(get('#body').textContent,/Pitch/)
+  assert.match(get('#body .primary').textContent,/View listing/)
+  click('.close')
+  click('[data-quick=Government]')
+  assert.equal(window.location.hash,'#government')
+  assert.equal(get('#count').textContent,'1')
+  click('[data-quick=""]')
+  get('#term').value='Gujarat'
+  get('#term').dispatchEvent(new window.Event('input'))
+  assert.equal(get('#grid').querySelectorAll('.card').length,2)
+  get('#term').value='hack the hurdle'
+  get('#term').dispatchEvent(new window.Event('input'))
+  assert.ok(get('#past').open)
 })

@@ -37,14 +37,22 @@ function prizeValue(prize=''){
   const [,value,unit] = prize.replaceAll(',','').match(/₹\s*([\d.]+)\s*([klc]?)/i)||[]
   return (Number(value)||0)*({k:1e3,l:1e5,c:1e7}[unit?.toLowerCase()]||1)
 }
+const government=e=>!!e.governmentRole||e.category==='Government'
+const groupKey=()=>({'#government':'Government','#gujarat':'Gujarat'})[location.hash.toLowerCase()]||''
+const regionName=e=>[...new Set([e.city,e.region].filter(Boolean))].join(', ')
+const opening=e=>e.opens && Date.parse(e.opens)>Date.now()
 function matching(){
   const tokens=$('term').value.trim().toLowerCase().split(/\s+/)
   const candidates=savedOnly ? [...bookmarks.values()].map(e=>events.find(x=>x.id===e.id)||{...e,unlisted:true}) : events.filter(active)
   const found=candidates.filter(e=>{
-    const searchable=[e.title,e.org,e.mode,e.category,e.platform,e.city,e.eligibility,e.note].join(' ').toLowerCase()
+    const searchable=[e.title,e.org,e.mode,e.category,e.platform,e.city,e.region,e.governmentRole,e.agency,e.eligibility,e.note,e.brief,e.steps,...(e.topics||[]),government(e)?'government govt':''].join(' ').toLowerCase()
     if (!tokens.every(t=>searchable.includes(t))) return false
-    if (quick && e.mode!==quick && e.category!==quick) return false
+    if(quick==='Government' && !government(e))return false
+    if(quick==='Gujarat' && e.region!=='Gujarat')return false
+    if(quick && !['Government','Gujarat'].includes(quick) && e.mode!==quick && e.category!==quick)return false
     return selected().every(([key,value])=>{
+      if(key==='category'&&value==='Government')return government(e)
+      if(key==='fee')return /^free(?: to register)?(?:$| ·)/i.test(e.fee||'')
       if (key==='deadlineOnly') return !!e.deadline
       if (key==='days') return e.deadline && Date.parse(e.deadline)-Date.now() <= Number(value)*86400000
       if (key==='size'){
@@ -73,25 +81,27 @@ function saveButton(e){
   const on=bookmarks.has(e.id)
   return '<button class="mark" aria-label="'+(on?'Unsave ':'Save ')+esc(e.title)+'" aria-pressed="'+on+'" data-save="'+esc(e.id)+'" title="'+(on?'Remove bookmark':'Save hackathon')+'">'+icon('bookmark')+'</button>'
 }
-const advertised=e=>e.availability?['Form visible','Apply button visible','Registration listed'].includes(e.availability):!!e.deadline
+const advertised=e=>!opening(e)&&(e.availability?['Form visible','Apply button visible','Registration listed'].includes(e.availability):!!e.deadline)
 function card(e) {
   const caution=e.availability==='Registration listed'?'':e.availability||''
-  const status=!active(e)?'Closed':e.unlisted?'Check availability':e.deadline?'Closes '+day.format(new Date(e.deadline)):'Check dates'
+  const status=!active(e)?'Closed':e.unlisted?'Check availability':opening(e)?'Opens '+day.format(new Date(e.opens)):e.deadline?'Closes '+day.format(new Date(e.deadline)):'Check dates'
   const urgent=active(e) && Date.parse(e.deadline)-Date.now()<=86400000
   const field=(name,label,style='')=>'<span class="'+style+'">'+icon(name)+esc(label)+'</span>'
   const size=e.team==='Solo'?'Solo':e.team?'Team of '+e.team:'Team size unlisted'
   const modeIcon={'Online':'globe','In-person':'map-pin','Hybrid':'layers'}[e.mode]||'calendar-days'
   return '<article class="card" data-event="'+esc(e.id)+'">'+
     '<div class="card-top">'+tile(e)+'<div><h3><button data-details="'+esc(e.id)+'">'+esc(e.title)+'</button></h3><p title="'+esc(e.org)+'">'+esc(e.org)+'</p></div>'+saveButton(e)+'</div>'+
+    (government(e)?'<div class="call-type">'+icon('landmark')+esc(e.governmentRole||'Government-led')+'</div>':'')+
+    (e.brief?'<p class="card-brief">'+esc(e.brief)+'</p>':'')+
     '<div class="hosting">'+field('monitor',e.platform)+field('users',size)+(caution?'<small class="'+(advertised(e)?'positive':'')+'">'+esc(caution)+'</small>':'')+'</div>'+
-    '<div class="meta">'+field(modeIcon,e.mode,{'Online':'online','Hybrid':'hybrid','In-person':'onsite'}[e.mode])+(e.city?field(e.mode==='In-person'?'landmark':'map-pin',e.city):'')+
+    '<div class="meta">'+field(modeIcon,e.mode,{'Online':'online','Hybrid':'hybrid','In-person':'onsite'}[e.mode])+(regionName(e)?field('map-pin',regionName(e)):'')+
     (e.prize?field('trophy',e.prize):'')+'</div>'+
     '<div class="card-bottom">'+field('calendar-days',status,urgent?'urgent':'')+'<span class="details">Details '+icon('arrow-up-right')+'</span></div></article>'
 }
 function boards(){
   const social=[], notices=[]
   for(const e of events){
-    if(e.category!=='Government'||!active(e))continue
+    if(!government(e)||!active(e))continue
     notices.push({name:e.title,group:'Government',by:e.org,via:e.availability,event:e})
   }
   for(const source of status){
@@ -138,7 +148,7 @@ function renderBoard(items){
   const networks=status.filter(s=>s.category==='Social')
   const groups=posts?networks.map(s=>s.name):['Government','Campus','Directories']
   const query=$('term').value.trim().toLowerCase().split(/\s+/)
-  const matches=items.filter(item=>query.every(t=>[item.name,item.by,item.group,item.event?.city].join(' ').toLowerCase().includes(t)))
+  const matches=items.filter(item=>query.every(t=>[item.name,item.by,item.group,item.event?.city,item.event?.region,item.event?.agency].join(' ').toLowerCase().includes(t)))
   const results=matches.filter(item=>!boardFilter||item.group===boardFilter)
   const heading=posts?'Community posts':'Noticeboard'
   const help=posts?'Posts can help you find a team or hear about a launch. Check entry details on the organizer’s site.':
@@ -164,8 +174,50 @@ function renderBoard(items){
       (loading?'Checking sources…':posts?'No matching posts. Try a public search below.':'No matching notices. Try a different source or keyword.')+'</p>')+'</div>'+search+(posts?'':governmentDirectory())
   draw($('board'))
 }
+function regionalInfo(list,feeds){
+  const query=$('term').value.trim().toLowerCase()
+  const local=quick==='Gujarat'||filters.region==='Gujarat'||query.includes('gujarat')
+  const focus=quick==='Government'||filters.category==='Government'
+  const activeGroup=local||focus
+  const reviewed=summary.archived||[]
+  const historical=reviewed.filter(e=>{
+    if(savedOnly||(!activeGroup&&!query)||(!local&&!focus&&quick))return false
+    if(local&&e.region!=='Gujarat')return false
+    if(filters.region&&filters.region!==e.region)return false
+    const text=[e.region,e.org,e.title,'government govt',e.note].join(' ').toLowerCase()
+    return query.split(/\s+/).every(t=>text.includes(t)||text.replaceAll(' ','').includes(t))
+  })
+  const board=$('collection')
+  board.innerHTML=''
+  if(activeGroup&&!savedOnly){
+    const segments=[
+      [list.filter(advertised).length,'registration advertised'],
+      [list.filter(opening).length,'opening later'],
+      [list.filter(e=>!opening(e)&&!advertised(e)).length,'requiring a check or sign-in']
+    ].filter(([n])=>n).map(([n,label])=>n+' '+label).join(' · ')
+    const archive=historical.length?'<button id="showHistory">'+historical.length+' closed '+(historical.length===1?'call':'calls')+' '+icon('chevron-down')+'</button>':''
+    board.innerHTML='<div class="collection-note"><span>'+esc(segments||'No current matches')+'</span>'+archive+'</div>'
+    draw(board)
+  }
+  const history=$('history')
+  history.innerHTML=''
+  if(local&&!focus&&!savedOnly && !query.replace('gujarat','').trim()){
+    const other=feeds.notices.filter(n=>!n.event&&/gujarat/i.test(n.name))
+    if(other.length)history.innerHTML='<h3>Gujarat notices to review</h3>'+other.map(n=>link(n.url,n.name,'regional-notice')).join('')
+  }
+  if(historical.length){
+    const show=local||!!query
+    history.innerHTML+='<details id="past" '+(show?'open':'')+'><summary>Closed calls · '+historical.length+'</summary>'+
+      historical.map(item=>'<article><div><strong>'+esc(item.title)+'</strong><span>'+esc(item.org)+'</span></div>'+
+        '<div><b>Closed'+(item.deadline?' '+new Date(item.deadline).toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',year:'numeric'}):'')+'</b>'+
+        '<p>'+esc(item.note)+'</p></div><div>'+link(item.url,'Notice')+(item.alternate?link(item.alternate,'Another source'):'')+'</div></article>').join('')+'</details>'
+  }
+  draw(history)
+}
 function render(reset=true,reveal=reset){
   const feeds=boards(), listing=channel==='events'
+  $('govTotal').textContent=events.filter(e=>active(e)&&government(e)).length
+  $('gujTotal').textContent=events.filter(e=>active(e)&&e.region==='Gujarat').length
   $('postTotal').textContent=feeds.social.length
   $('noticeTotal').textContent=feeds.notices.length
   $('board').hidden=listing
@@ -181,11 +233,13 @@ function render(reset=true,reveal=reset){
   }
   if(reset)limit=12
   const list=matching()
+  regionalInfo(list,feeds)
   $('saved').setAttribute('aria-pressed',savedOnly)
-  const open=savedOnly?list:list.filter(advertised)
-  const undated=savedOnly?[]:list.filter(event=>!advertised(event))
+  const regional=!savedOnly&&['Gujarat','Government'].includes(quick)
+  const open=savedOnly||regional?list:list.filter(advertised)
+  const undated=savedOnly||regional?[]:list.filter(event=>!advertised(event))
   const onlyUndated=undated.length&&!open.length
-  $('heading').textContent=savedOnly?'Saved hackathons':onlyUndated?'Check before applying':'Registration listed'
+  $('heading').textContent=savedOnly?'Saved hackathons':regional?quick+' hackathons':onlyUndated?'Check before applying':'Registration listed'
   $('count').textContent=loading&&!list.length?'…':onlyUndated?undated.length:open.length
   $('more').hidden=limit>=list.length
   $('sortValue').textContent=$('sort').selectedOptions[0].text
@@ -205,7 +259,7 @@ function render(reset=true,reveal=reset){
     const empty=savedOnly&&!bookmarks.size
     const issue=offline||status.some(s=>['Unavailable','Fallback'].includes(s.kind))
     const title=loading?'Checking the latest listings…':empty?'No saved hackathons yet':!events.length&&issue?'Couldn’t load listings':'No matches found'
-    const hint=empty?'Tap the bookmark on an event to keep it on this device.':'Try a different keyword or clear your filters.'
+    const hint=$('past')?'See closed calls below for previous editions.':empty?'Tap the bookmark on an event to keep it on this device.':'Try a different keyword or clear your filters.'
     $('grid').innerHTML='<div class="empty"><h3>'+title+'</h3>'+(loading?'':!events.length&&issue?
       '<button class="ink-btn" id="retry">Retry</button>':'<p>'+hint+'</p><button class="ink-btn" id="reset">Explore all hackathons</button>')+'</div>'
   }
@@ -232,7 +286,7 @@ function filterPanel(){
   const checkbox=(key,text,value)=>'<label class="check"><input type="checkbox" name="'+key+'" value="'+value+'" '+(filters[key]?'checked':'')+'>'+text+'</label>'
   openPanel('filters','Filter hackathons','<form id="preferences"><div class="fields">'+
     field('mode','Mode',options('mode'))+field('category','Organizer',options('category'))+
-    field('city','City',options('city'))+field('days','Closing within',['3','7','14','30'])+
+    field('region','State or UT',options('region'))+field('city','City',options('city'))+field('days','Closing within',['3','7','14','30'])+
     field('platform','Platform',options('platform'))+field('size','My team size',['1','2','3','4','5','6','7','8','9','10'])+
     field('availability','Registration status',options('availability'))+'</div><div class="checks">'+
     checkbox('fee','Free entry','Free')+checkbox('deadlineOnly','Has registration date','Yes')+
@@ -260,12 +314,19 @@ function details(e){
   const field=(label,value)=>'<div><dt>'+label+'</dt><dd>'+esc(value||'Not listed')+'</dd></div>'
   const ready=active(e)&&!e.unlisted&&advertised(e)
   const cutoff=!active(e)?'Closed':!e.deadline?'Confirm on site':e.dateOnly?day.format(new Date(e.deadline))+' · Time not listed':full(e.deadline)
-  const links=[e.source&&e.source!==e.url&&link(e.source,e.category==='Government'?'Official notice':'Source'),
-    e.official&&link(e.official,/\.pdf$/i.test(e.official)?'Timeline':'Organizer')].filter(Boolean).join(' ')
+  const links=[e.source&&e.source!==e.url&&link(e.source,'Source'),
+    e.official&&link(e.official,/\.pdf$/i.test(e.official)?'Timeline':e.official.includes('drive.google.com')?'Problem statements':'Organizer')].filter(Boolean).join(' ')
   openPanel('event-'+e.id,'Hackathon details','<div class="intro">'+tile(e)+'<div><h3>'+esc(e.title)+'</h3><p>'+esc(e.org)+'</p></div>'+saveButton(e)+'</div>'+
-    '<dl>'+field('Mode',[e.mode,e.city].filter(Boolean).join(' · '))+field('Hosted on',e.platform)+
-    field('Prize pool',e.prize)+field('Team size',e.team)+field('Entry fee',e.fee)+field('Apply by',cutoff)+
+    (e.brief?'<p class="brief">'+esc(e.brief)+'</p>':'')+
+    (e.topics?.length?'<div class="topics">'+e.topics.map(t=>'<span>'+esc(t)+'</span>').join('')+'</div>':'')+
+    '<dl>'+field('Mode',[e.mode,regionName(e)].filter(Boolean).join(' · '))+field('Hosted on',e.platform)+
+    field('Organizer type',e.governmentRole||e.category)+(e.agency?field('Public agency',e.agency):'')+
+    (e.opens?field('Registration starts',day.format(new Date(e.opens))):'')+(e.eventDates?field('Event dates',e.eventDates):'')+
+    field('Prizes',e.prize)+field('Team size',e.team)+field('Entry fee',e.fee)+field('Apply by',cutoff)+
     field('Eligibility',e.eligibility)+'</dl>'+(e.note?'<p class="note">'+esc(e.note)+'</p>':'')+
+    (e.steps?'<h4>How to enter</h4><p class="brief">'+esc(e.steps)+'</p>':'')+
+    (e.stages?.length?'<h4>Rounds</h4><ol class="rounds">'+e.stages.map(s=>'<li>'+esc(s)+'</li>').join('')+'</ol>':'')+
+    (e.dates?.length?'<h4>Key dates</h4>'+e.dates.map(d=>'<p class="round-date">'+esc(d.name)+'<b>'+esc(d.date)+'</b></p>').join(''):'')+
     '<h4>'+esc(e.availability||'Registration links')+'</h4>'+linkCheck(e)+(e.alternate?linkCheck(e.alternate):'')+(e.applicationStep?linkCheck(e.applicationStep):'')+
     '<p class="fine">'+(e.unlisted?'No longer in the live feed. Check availability before applying.':e.reviewed?'Manually reviewed notice. Check the organizer’s page for changes.':'Confirm eligibility and dates on the organizer’s site.')+'</p>'+
     '<div class="actions"><div class="links">'+links+'</div>'+link(e.url,ready?e.application||'Apply on '+e.platform:'View listing','primary')+'</div>')
@@ -343,7 +404,15 @@ async function load(force=false){
 }
 document.addEventListener('click',ev=>{
   const button=ev.target.closest('button')
+  if(button?.id==='showHistory'){
+    $('past').open=true
+    $('past').scrollIntoView({block:'start'})
+    $('past').querySelector('summary').focus({preventScroll:true})
+    return
+  }
   if(button?.dataset.channel){
+    if(['Government','Gujarat'].includes(quick))quick=''
+    if(groupKey())history.replaceState(null,'',location.pathname+location.search+'#events')
     channel=button.dataset.channel
     savedOnly=false
     boardFilter=''
@@ -375,7 +444,18 @@ document.addEventListener('click',ev=>{
   if(card)showEvent(card.dataset.event)
   if(button?.hasAttribute('data-quick')){
     if(channel!=='events'){channel='events';resetAll()}
-    quick=button.dataset.quick
+    const next=button.dataset.quick
+    if(['Government','Gujarat'].includes(next)){
+      resetAll()
+      savedOnly=false
+      quick=next
+      history.replaceState(null,'','#'+quick.toLowerCase())
+      render()
+      $('discover').scrollIntoView()
+      return
+    }
+    if(groupKey())history.replaceState(null,'','#events')
+    quick=next
     if(!quick)filters={}
     if(quick==='Government'||quick==='Company')delete filters.category
     else delete filters.mode
@@ -454,7 +534,16 @@ for(const [x,y] of [[58,19],[79,9],[52,67],[90,39],[64,31],[84,69],[96,18]]){
   $('wind').append(star)
 }
 $('motion').onclick=()=>{paused=!paused;store('hackhunt-paused',paused);motion()}
+function regionalRoute(){
+  channel='events';savedOnly=false;resetAll();quick=groupKey()
+  if(quick&&!$('enter').hidden)$('enter').click()
+  render()
+  if(quick)$('discover').scrollIntoView()
+}
+window.addEventListener('hashchange',regionalRoute)
 motion()
+quick=groupKey()
 startScreen(paused)
 render()
+if(quick)$('discover').scrollIntoView()
 load()

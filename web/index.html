@@ -59,12 +59,16 @@
         <button data-quick="In-person"><i data-lucide="map-pin"></i>In-person</button>
         <button data-quick="Hybrid"><i data-lucide="layers"></i>Hybrid</button>
         <button data-quick="Company"><i data-lucide="building-2"></i>Company</button>
-        <button data-quick="Government"><i data-lucide="landmark"></i>Government</button>
+
       </div>
     </div>
     <button id="motion" aria-label="Pause animation" title="Pause animation" class="motion"><i data-lucide="pause"></i></button>
   </section>
   <section class="wrap listing" id="discover" aria-label="Search results">
+    <div class="spotlights" role="group" aria-label="Featured collections">
+      <button data-quick="Government" aria-pressed="false"><i data-lucide="landmark"></i><span>Government <small>Led, sponsored &amp; partner events</small></span><b id="govTotal">…</b><i data-lucide="arrow-up-right"></i></button>
+      <button data-quick="Gujarat" aria-pressed="false"><i data-lucide="map-pin"></i><span>Gujarat <small>State calls &amp; local hackathons</small></span><b id="gujTotal">…</b><i data-lucide="arrow-up-right"></i></button>
+    </div>
     <div class="channels" role="group" aria-label="Browse HackHunt">
       <button data-channel="events" aria-pressed="true"><i data-lucide="layers"></i>Hackathons</button>
       <button data-channel="notices" aria-pressed="false"><i data-lucide="megaphone"></i>Notices <span id="noticeTotal"></span></button>
@@ -89,8 +93,10 @@
         </label>
       </div>
     </div>
+    <div id="collection"></div>
     <div id="active"></div>
     <div id="grid" class="grid" aria-busy="true"></div>
+    <div id="history"></div>
     <div class="more"><button class="ink-btn" id="more" hidden>Show more <i data-lucide="chevron-down"></i></button></div>
     </div>
     <footer>
