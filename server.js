@@ -3,6 +3,7 @@ import {readFile} from 'node:fs/promises'
 import {extname} from 'node:path'
 import {readCache, results, scrape, sources} from './scraper.js'
 import {audit,readLinks,sixHours} from './links.js'
+import {socialSources} from './monitors.js'
 import {panel,report,nextRun} from './panel.js'
 
 const types = {'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.woff2':'font/woff2','.webp':'image/webp','.svg':'image/svg+xml'}
@@ -28,7 +29,7 @@ export async function app({loadState=readCache,loadChecks=readLinks,update=scrap
     }
     running=(async()=>{
       refreshError=''
-      if(due||sources.some(([key,,url])=>!state[key]||state[key].url!==url||state[key].error&&started-state[key].checked>=600000)){
+      if(due||socialSources.some(s=>!state[s.id]?.url)||sources.some(([key,,url])=>!state[key]||state[key].url!==url||state[key].error&&started-state[key].checked>=600000)){
         state=await update(due)
       }
       const {events}=results(state)

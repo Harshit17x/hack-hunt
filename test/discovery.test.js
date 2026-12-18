@@ -47,3 +47,11 @@ test('HackIndia requires an enabled control and open registration',()=>{
   assert.equal(check('Registration open <button disabled>Register now →</button>'),'unknown')
   assert.equal(check('Registration closed <button>Register now →</button>'),'closed')
 })
+
+test('Polyground sign-up links preserve the host’s precise registration cutoff',()=>{
+  const final='https://polyground.app/events/example'
+  const body='Registration Open<div>Registration Deadline</div>Sat, Dec 19, 2099, 10:00 AM UTC<a href="/auth/signup?callbackUrl=/hackathons/example">Sign Up to Register</a>'
+  const result=inspect({body,final,method:'GET',code:200},final)
+  assert.equal(result.state,'signin')
+  assert.equal(result.details.deadline,'2099-12-19T10:00:00.000Z')
+})

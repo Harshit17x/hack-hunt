@@ -218,6 +218,16 @@ def official(key,page,now):
     source=SITES[key]
     body=text(page.css('body'))
     records,leads=[],{}
+    if key=='junction':
+        route=page.css('a[href="https://polyground.app/events/junction2027"]::attr(href)').get()
+        end=re.search(r'19 Dec 2026 Registrations on Polyground',body)
+        if route and end and 'Nagpur' in body and 'Metro Hackathon' in body and now<parse_day('19 Dec 2026','3:30 PM'):
+            row=listing(page.url,route,'Junction 2027 · Vidarbha Metro Hackathon','AID Nagpur','Hybrid','Nagpur',body,
+                        deadline=parse_day('19 Dec 2026','3:30 PM'),exact=True,platform='Polyground',team='2–4',
+                        eligibility='Students, recent graduates and early-stage startups. Each team member must register.',
+                        note='Online first round, followed by a Nagpur Metro build and an in-person final. Check the first-round submission time on Polyground.')
+            return [row],[]
+        return [],[]
     if key=='mlhevents':
         for a in page.css('a[itemtype$="/Event"]'):
             if a.css('[itemprop="addressCountry"]::attr(content)').get()!='IN':

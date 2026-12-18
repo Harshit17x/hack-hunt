@@ -5,7 +5,7 @@ import {assignCategory, newSources} from './directory.js'
 import {discovery,discoveryIds,discover} from './discovery.js'
 import {targets} from './endpoints.js'
 import {publicPage} from './access.js'
-import {publicMentions,socialMonitor} from './monitors.js'
+import {publicMentions,socialUpdates,socialSources} from './monitors.js'
 import {collectDynamic} from './dynamic.js'
 import {sixHours} from './links.js'
 
@@ -73,9 +73,9 @@ export async function collect(previous, fetchText=download, now=Date.now(),force
   const [extra]=await Promise.all([spider,...Array.from({length:6},worker)])
   Object.assign(updated,extra)
   if(fetchText===download){
-    const previousCheck=previous.linkedin
-    if(!force&&previousCheck&&now-previousCheck.checked<sixHours&&!Object.values(updated).some(s=>s.checked===now&&!s.error))updated.linkedin=previousCheck
-    else updated.linkedin={checked:now,success:now,...await socialMonitor(Object.values(updated),process.env.BRAVE_SEARCH_API_KEY)}
+    if(force || socialSources.some(({id})=>!previous[id]?.url || previous[id].error || now-previous[id].checked>=sixHours)){
+      Object.assign(updated,await socialUpdates(Object.values(updated),now))
+    }else for(const {id} of socialSources)updated[id]=previous[id]
   }
   return updated
 }
@@ -145,6 +145,6 @@ export async function scrape(force=false,retry=false,ids=[]) {
 }
 
 if (import.meta.main) {
-  const state = await scrape(false,process.argv.includes('--retry'),process.argv.slice(2).filter(id=>Object.hasOwn(targets,id)||discoveryIds.has(id)))
+  const state = await scrape(false,process.argv.includes('--retry'),process.argv.slice(2).filter(id=>Object.hasOwn(targets,id)||discoveryIds.has(id)||socialSources.some(s=>s.id===id)))
   if (Object.values(state).every(s=>s.error)) process.exitCode=1
 }

@@ -30,5 +30,6 @@
   {"id":"hackindia","name":"HackIndia","url":"https://hackindia.org/hackathons","category":"Listing sites"},
   {"id":"hackquest","name":"HackQuest","url":"https://www.hackquest.io/hackathons","category":"Listing sites"},
   {"id":"mlhevents","name":"MLH · 2027 season","url":"https://www.mlh.com/seasons/2027/events","category":"Listing sites"},
-  {"id":"hackathonindia","name":"Hackathons India","url":"https://indiahackathons.com/","category":"Listing sites"}
+  {"id":"hackathonindia","name":"Hackathons India","url":"https://indiahackathons.com/","category":"Listing sites"},
+  {"id":"junction","name":"AID Nagpur · Junction","url":"https://junction2027.aidnagpur.in/","category":"Programmes"}
 ]

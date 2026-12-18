@@ -1,5 +1,5 @@
 import {readFileSync} from 'node:fs'
-import {monitor,fallbackNames} from './monitors.js'
+import {monitor,fallbackNames,socialSources} from './monitors.js'
 import {load} from 'cheerio'
 import {cards,safeLink} from './collectors.js'
 import {discovery} from './discovery.js'
@@ -141,8 +141,8 @@ const reviewedHistory={
 const brands={infosys:/infosys|hackwithinfy/i,jpmorgan:/jp\s?morgan|code for good/i,flipkart:/flipkart/i,hcl:/hcltech|hcl tech/i,walmart:/walmart|sparkathon/i,
   isro:/\bisro\b|bharatiya antariksh/i,banks:/bank of baroda|public sector bank/i,sih:/smart india hackathon/i,indiaai:/indiaai mission/i,
   iitk:/iit kanpur|iit\),? kanpur/i,iitd:/iit delhi|iit\),? delhi/i,iitgn:/iit gandhinagar|iit\),? gandhinagar/i}
-export function coverage(state,events){
-  return [...register,...['nsm','mp','hartford','mybharat'].map(id=>({id,name:extras[id],category:'Additional'})),...discovery].map(item=>{
+export function coverage(state,events,now=Date.now()){
+  return [...register,...['nsm','mp','hartford','mybharat'].map(id=>({id,name:extras[id],category:'Additional'})),...discovery,...socialSources.filter(s=>s.id!=='linkedin')].map(item=>{
     const {id}=item
     const keys=aliases[id]||[id]
     const records=keys.map(key=>state[key]).filter(Boolean)
@@ -159,8 +159,8 @@ export function coverage(state,events){
     const manual=id==='linkedin'&&!main.success
     const kind=fallback?'Fallback':manual?'Manual':main.error?'Unavailable':main.kind||(!records.length?'Pending':id==='unstop'?'Feed + pages':'Feed')
     const reason=fallback?'Official source unavailable ('+primary.reason+'). '+alternates.length+' fallback pages checked.':manual?'Search public announcements manually':main.reason||''
-    const url=id==='linkedin'?'https://www.google.com/search?q=site%3Alinkedin.com%2Fposts+hackathon+India+register&tbs=qdr:m':
+    const url=item.category==='Social'?socialSources.find(s=>s.id===id).url:
       (feedPlatforms.includes(id)||id==='unstop'||id==='ksum'||id==='hc')?item.reference:targets[id]||item.url||main.url||item.reference
-    return {...item,url,kind,reason,count:total,fallbacks:alternates.map(a=>a.url),checked:main.checked,success:main.success,excluded:main.excluded||[],history:primary.error?reviewedHistory[id]:undefined,leads:[...new Map([...(primary.leads||[]),...alternates.flatMap(a=>a.leads||[])].map(l=>[l.url,l])).values()]}
+    return {...item,url,kind,reason,count:total,fallbacks:alternates.map(a=>a.url),checked:main.checked,success:main.success,excluded:main.excluded||[],history:primary.error?reviewedHistory[id]:undefined,leads:[...new Map([...(primary.leads||[]),...alternates.flatMap(a=>a.leads||[])].filter(l=>!l.expires || l.expires>now).map(l=>[l.url,l])).values()]}
   })
 }

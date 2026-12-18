@@ -112,15 +112,24 @@ export function inspect({code,body='',final,method},original){
     if(event?.slug!==url.hostname.split('.')[0])return flag('unknown','Could not match the event to this address')
     if(end<=Date.now())return flag('closed','Devfolio registration ended')
     if(start>Date.now())return flag('upcoming','Devfolio registration has not started')
-    if(Number.isFinite(end))details.deadline=new Date(end).toISOString()
+    if(Number.isFinite(end))Object.assign(details,{deadline:new Date(end).toISOString(),dateOnly:false})
     if(event.team_min&&event.team_max)details.team=event.team_min===event.team_max?String(event.team_min):event.team_min+'–'+event.team_max
     if(start<=Date.now()&&end>Date.now()&&hasButton('button[id$="-apply-button"]',/^apply now$/i))
       return flag('action','Devfolio registration window active and Apply now enabled')
     return flag('unknown','Devfolio application window or button not confirmed')
   }
+  if(url.hostname==='polyground.app'){
+    const end=Date.parse(text.match(/Registration Deadline(\w{3}, \w{3} \d{1,2}, \d{4}, \d{1,2}:\d\d [AP]M UTC)/i)?.[1])
+    if(Number.isFinite(end))Object.assign(details,{deadline:new Date(end).toISOString(),dateOnly:false})
+    if(end<=Date.now())return flag('closed','Polyground registration ended')
+    if(/Registration Open/i.test(text) && $('a[href^="/auth/signup?callbackUrl="]').toArray().some(a=>/^sign up to register$/i.test(short($(a).text()))))
+      return flag('signin','Polyground links registration to account creation')
+  }
   if(url.hostname==='hackindia.org'){
     if(/Registration open/i.test(text) && hasButton('button',/^register now\s*→?$/i))
       return flag('action','HackIndia shows registration open and an enabled Register now button')
+    if(/Registration open/i.test(text) && $('[hidden][id^="S:"] button:not([disabled])').toArray().some(el=>/^Register now\s*→?$/i.test(short($(el).text()))))
+      return flag('listed','HackIndia lists registration as open. The interactive button needs browser confirmation.')
     return flag('unknown','No open HackIndia application control confirmed')
   }
   if(url.hostname==='techgig.com'){

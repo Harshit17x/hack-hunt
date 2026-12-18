@@ -64,7 +64,7 @@ export function panel(state,checks,now=Date.now()){
   }
   const audit={total:links.length,checked:links.filter(l=>l.checked).length,counts:{}}
   for(const link of links)audit.counts[link.state]=(audit.counts[link.state]||0)+1
-  return {events,links,audit,status:coverage(state,events)}
+  return {events,links,audit,status:coverage(state,events,now)}
 }
 
 export function csv(lines){
