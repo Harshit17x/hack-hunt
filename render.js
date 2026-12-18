@@ -5,7 +5,8 @@ import {publicPage} from './access.js'
 // Read only the public displays for these JS-only sites. Use a temporary, empty
 // context per page. No personal browser profile, clicks, sign-ins or submissions.
 const routes={
-  'hack2skill.com':/^\/(?:hackathons-listing|event\/[\w-]+)\/?$/,
+  'hack2skill.com':/^\/(?:hackathons-listing|event\/[\w-]+(?:\/registration)?)\/?$/,
+  'app.hidevs.xyz':/^\/hackathons\/moss-inference-hackathon-2027\/?$/,
   'bhashini.gov.in':/^\/(?:hackathon|sahyogi\/(?:hackathon|startup)\/[\w-]+)\/?$/,
   'istart.rajasthan.gov.in':/^\/events(?:\/\d+)?\/?$/
 }
@@ -45,7 +46,7 @@ async function readDisplay(url){
       const eventList=req.method()==='POST' && site==='istart.rajasthan.gov.in' &&
         target.href==='https://istart.rajasthan.gov.in/api/v1/events'
       if(target.protocol!=='https:'||target.port||target.username||target.password||
-        !(target.hostname===site||target.hostname.endsWith('.'+site))||
+        !(target.hostname===site||target.hostname.endsWith('.'+site)||site==='app.hidevs.xyz'&&target.hostname==='api.hidevs.xyz')||
         (!eventList&&!['GET','HEAD'].includes(req.method()))||!['script','xhr','fetch','stylesheet'].includes(req.resourceType()))return route.abort()
       return route.continue()
     })

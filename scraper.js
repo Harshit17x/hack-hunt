@@ -105,6 +105,15 @@ export function results(state, now=Date.now()) {
     const website = id==='ksum' ? 'https://startupmission.kerala.gov.in/events' : url
     return {name,url:website,count:active.length,success:snapshot?.success,error:!!snapshot?.error,checked:snapshot?.checked}
   })
+  // Additional application steps published by the organizers of these editions.
+  for(const e of events.values()){
+    if(e.alternate?.url==='https://moss-inference-hackathon-blb.devpost.com/'||e.url==='https://moss-inference-hackathon-blb.devpost.com/')
+      e.applicationStep={platform:'HiDevs',url:'https://app.hidevs.xyz/hackathons/moss-inference-hackathon-2027'}
+    if(e.id==='hartford')
+      e.applicationStep={platform:'Zoho Forms',url:'https://forms.zohopublic.com/THub/form/HartfordHackathonApplicationForm/formperma/5uD_O5PXMznaoDgGPi6r4SvYZxKnkSA8BjSxjp-53tI'}
+    if(e.url==='https://hack2skill.com/event/irys_hackathon/')
+      e.applicationStep={platform:'Hack2skill registration',url:e.url+'registration'}
+  }
   return {events:[...events.values()].sort((a,b)=>(a.deadline || 'z').localeCompare(b.deadline || 'z')),status}
 }
 

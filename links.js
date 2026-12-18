@@ -4,6 +4,8 @@ import {request} from 'node:https'
 import {readFile,writeFile,mkdir,rename} from 'node:fs/promises'
 import {setTimeout as wait} from 'node:timers/promises'
 import {load} from 'cheerio'
+import {inspectDisplay} from './dynamic.js'
+import {renderable,rendered} from './render.js'
 import {unstopDetails} from './collectors.js'
 
 export const sixHours=6*3600_000
@@ -75,12 +77,14 @@ export function inspect({code,body='',final,method},original){
   if(method==='HEAD')return flag('reached','HTTP headers only')
   if(!body.trim())return flag('unknown','Empty page')
   const $=load(body)
+  const nextData=$('#__NEXT_DATA__').text()
   const title=short($('title').first().text())
   $('script,style,noscript').remove()
   const text=short($('body').text())
   if(/404( page)? (error|not found)|page (?:not found|does not exist)|^not found$/i.test(title))return flag('broken','Missing event page')
   if(/just a moment|request rejected|access denied|captcha|attention required|verify (?:that )?you are human/i.test(title+' '+text.slice(0,200)))return flag('blocked','Browser verification required')
-  if(/(?:this form|this event|registrations?|applications?) (?:has |have |is |are )?(?:now )?(?:closed|ended|over|expired|no longer accepting)/i.test(text.slice(0,1500))){
+  if(/(?:is )?no longer accepting responses|this form (?:is |has been )?(?:closed|disabled)|entries are closed|registration limit reached|all spots (?:are )?filled/i.test(text))return flag('closed','Form is closed or full')
+  if(/(?:this form|this event|registrations?|applications?) (?:has |have |is |are )?(?:now )?(?:closed|ended|over|expired|no longer accepting)/i.test(text.slice(0,3200))){
     return flag('closed','Registration appears closed')
   }
   if(!text && !$('form').length)return flag('unknown','Requires JavaScript')
@@ -89,26 +93,80 @@ export function inspect({code,body='',final,method},original){
   if(!details.team)details.team=text.match(/team size\s*:?\s*((?:\d{1,2}\s*(?:-|–|to)\s*)?\d{1,2}\b|individual|solo)/i)?.[1]
   if(!details.team)details.team=text.match(/team must (?:consist of|have)\s*(\d{1,2}\s*(?:–|-|to)\s*\d{1,2})/i)?.[1]
   if(!details.team||details.team.length>45)delete details.team
-  const action=/apply (now|with)|register (now|here|for)|participate now|join hackathon|submit (?:your )?(proposal|application)/i.test(text)
-  const form=/^(form\.jotform\.com|docs\.google\.com)$/.test(url.hostname)&&$('form').find('input:not([type=hidden]),textarea,select').length>0
-  return {...result,details,...(action||form ? {state:'action',reason:form?'Form fields found':'Application action found'}:{})}
+  Object.assign(result,{details})
+  const active=selector=>$(selector).filter((_,el)=>!$(el).closest('[disabled],[aria-disabled="true"],[hidden],.disabled,[style*="display:none"],[style*="display: none"]').length)
+  const hasButton=(selector,pattern)=>active(selector).toArray().some(el=>pattern.test(short($(el).text()||$(el).val())))
+  if(/^(form\.jotform\.com|docs\.google\.com)$/.test(url.hostname)){
+    const inputs=active('form input:not([type="hidden"]),form textarea,form select').length
+    const submit=hasButton('form button,form [role=button],form input[type=submit]',/^(submit|next|continue|send)(?: form| proposal| application)?$/i)
+    if(inputs&&submit)return flag('form','Visible form fields and enabled Next or Submit control')
+    if($('form input:not([type=hidden]),form textarea,form select').length&&hasButton('form button,form [role=button]',/^next$/i))
+      return flag('form','Multi-step form opens with Next enabled. Later steps not tested.')
+    return flag('unknown','No usable form step confirmed')
+  }
+  if(url.hostname.endsWith('.devfolio.co')){
+    let event
+    try{event=JSON.parse(nextData).props.pageProps.hackathon}catch{}
+    const start=Date.parse(event?.settings?.reg_starts_at)
+    const end=Date.parse(event?.settings?.reg_ends_at)
+    if(event?.slug!==url.hostname.split('.')[0])return flag('unknown','Could not match the event to this address')
+    if(end<=Date.now())return flag('closed','Devfolio registration ended')
+    if(start>Date.now())return flag('upcoming','Devfolio registration has not started')
+    if(Number.isFinite(end))details.deadline=new Date(end).toISOString()
+    if(event.team_min&&event.team_max)details.team=event.team_min===event.team_max?String(event.team_min):event.team_min+'–'+event.team_max
+    if(start<=Date.now()&&end>Date.now()&&hasButton('button[id$="-apply-button"]',/^apply now$/i))
+      return flag('action','Devfolio registration window active and Apply now enabled')
+    return flag('unknown','Devfolio application window or button not confirmed')
+  }
+  if(url.hostname==='techgig.com'){
+    if(/round 1\s*·\s*screening(?: round)? open/i.test(text)&&hasButton('button.cp-btn--primary',/^register now$/i))
+      return flag('action','Round 1 screening open and Register Now enabled. Check the cutoff on TechGig.')
+    return flag('unknown','No open first round confirmed')
+  }
+  if(url.hostname==='internshala.com'){
+    if(hasButton('#participate-register-btn',/^participate now$/i)&&$('#logged_out_user_registration_container').length)
+      return flag('signin','Participate now leads to student sign-up')
+    return flag('unknown','No event-specific participation step confirmed')
+  }
+  if(url.hostname==='www.t-hub.co')return flag('listed','Organizer advertises registration. External Zoho form requires a separate check.')
+  const call=hasButton('button,a[href]:not([href="#"]),[role=button]',/^(apply now|register now|register here|participate now|join hackathon|submit (?:your )?(proposal|application))$/i)
+  return call ? flag('action','Enabled application control found') : flag('unknown','No event-specific application control found')
 }
 
-export async function checkLink(url,requestPage=visit){
+export function inspectUnstop(html,url,now=Date.now()){
+  const details=unstopDetails(html)
+  const $=load(html)
+  const id=new URL(url).pathname.match(/-(\d+)\/?$/)?.[1]
+  const control=$('a.register_btns').first()
+  const deadline=Date.parse(details.deadline)
+  if(details.closed || deadline<=now)return {details,state:'closed',reason:'Registration closed'}
+  const matched=id && control.attr('href')==='https://unstop.com/competitions/'+id+'/register'
+  if(matched&&deadline>now&&/^register(?: now)?$/i.test(short(control.text()))&&!control.closest('[hidden],.disabled,[disabled],[aria-disabled="true"]').length)
+    return {details,state:'listed',reason:'Unstop shows Register for this event ID and a future deadline. Form access unverified.'}
+  return {details,state:'unknown',reason:'No active registration link matched the event and deadline'}
+}
+
+export async function checkLink(url,requestPage=visit,display=rendered){
   const target=new URL(url)
   const unstop=target.hostname==='unstop.com' && /^\/(hackathons|competitions)\/[\w-]+\/?$/.test(target.pathname)
   try {
+    if(target.hostname==='forms.zohopublic.com')return {checked:Date.now(),state:'blocked',reason:'Zoho does not permit automatic form checks. Open the form manually.'}
     const first=await requestPage(url,unstop?'HEAD':'GET')
     let result=inspect(first,url)
     if(unstop&&result.state==='reached'){
       try{
         const amp=await requestPage(target.origin+target.pathname.replace(/\/$/,'')+'/amp')
         if(amp.code===200){
-          const details=unstopDetails(amp.body)
-          const closed=details.closed||Date.parse(details.deadline)<=Date.now()
-          result={...result,details,state:closed?'closed':'event',reason:closed?'Registration closed':'Event details found'}
+          result={...result,...inspectUnstop(amp.body,url)}
         }
       }catch{ /* Keep the canonical HTTP response even when the optional detail page fails. */ }
+    }
+    if(first.code===200 && renderable(url)&&!['closed','broken','blocked','signin'].includes(result.state)){
+      try{
+        const snapshot=await display(url)
+        if(/hackathon not found|hackathon .{0,35}doesn.t exist/i.test(snapshot.text))result={...result,state:'broken',reason:'Organizer site displays Hackathon Not Found'}
+        else result={...result,...inspectDisplay(snapshot)}
+      }catch{result={...result,state:'unknown',reason:'Interactive application step could not be confirmed'}}
     }
     return {...result,checked:Date.now()}
   }catch(e){return {checked:Date.now(),state:'unknown',reason:e.code||e.message}}
@@ -120,7 +178,7 @@ export async function readLinks(){
   catch(e){if(e.code!=='ENOENT')throw e;return {}}
 }
 export function destinations(rows){
-  return [...new Set(rows.flatMap(e=>[e.url,e.alternate?.url].filter(Boolean)))]
+  return [...new Set(rows.flatMap(e=>[e.url,e.alternate?.url,e.applicationStep?.url].filter(Boolean)))]
 }
 export async function audit(rows,checks,{onProgress=()=>{},force=false}={}){
   const urls=destinations(rows)
