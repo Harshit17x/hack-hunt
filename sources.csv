@@ -1,0 +1,37 @@
+Category,Source,Reference URL,Reference type,Planned collection,Phase,What to check
+Feed,Brabble,https://brabble.ai/developers,API documentation,API with attribution,1,Use the organiser URL and verify whether the date is an application deadline
+Platform,Unstop,https://unstop.com/hackathons,Directory,Brabble,1,Exclude quizzes and non-hackathon hiring tests
+Platform,Devpost,https://devpost.com/hackathons,Directory,Brabble,1,Require a specific India edition or Indian venue and do not crawl directly
+Platform,Devfolio,https://devfolio.co/hackathons,Directory,Brabble,1,Separate applications open from event in progress
+Platform,HackerEarth,https://www.hackerearth.com/challenges/,Directory,Brabble,1,Keep hackathons separate from programming assessments
+Platform,Hack2skill,https://hack2skill.com/hackathons-listing,Directory,Review access or use organiser referrals,1,Match external registration pages with official company and government notices
+Platform,MLH,https://mlh.io/,Directory,Brabble,2,Check the venue and student restrictions
+Platform,DoraHacks,https://dorahacks.io/hackathon,Directory,Brabble,2,Exclude global online bounties
+Platform,ETHGlobal,https://ethglobal.com/events,Directory,Brabble,2,Require an Indian venue or India-specific track
+Platform,TechGig,https://techgig.com/hackathons,Directory,Review access or use organiser referrals,2,Require a project-building round
+Platform,Hack Club,https://hackathons.hackclub.com/data/,API documentation,API with attribution,2,Verify age rules and Indian venue
+Social,LinkedIn,https://www.linkedin.com/help/linkedin/answer/a1341387,Access policy,Organiser submissions or approved access only,1,Collect the independent official event URL and never automate LinkedIn browsing
+Central government,MyGov Innovate India,https://innovateindia.mygov.in/,Directory,Review public notices,1,Separate hackathons from polls and contests
+Central government,Smart India Hackathon,https://sih.gov.in/,Programme,Review public notices and PDFs,1,Check current edition and college nomination steps
+Central government,Open Government Data events,https://event.data.gov.in/,Directory,Review public notices,1,Check status and separate workshops from hackathons
+Central government,BHASHINI,https://bhashini.gov.in/hackathon,Directory,Review public notices,1,Separate featured and past editions
+Central government,ISRO,https://www.isro.gov.in/ISRO_EN/Launching_Bharatiya_Antariksh_Hackathon2025.html,Historical example,Discover new official announcements,1,Link the current Bharatiya Antariksh Hackathon announcement to the designated application portal
+Central government,Press Information Bureau,https://www.pib.gov.in/,Newsroom,Search official announcements,1,Exclude result announcements and follow the ministry link
+Central government,Union government directory,https://igod.gov.in/ug/categories,Directory of organisations,Discover official domains,2,Add ministry and agency sites including MeitY and the Ministry of Education
+Central government,Startup India,https://www.startupindia.gov.in/,Directory,Review public notices,2,Check startup incorporation and challenge format
+Central government,IndiaAI,https://indiaai.gov.in/,Portal,Search official announcements,2,Check that the call requires building a project
+State and UT,Government directory of states and UTs,https://igod.gov.in/sg/states,Directory of organisations,Discover official domains,1,Track every state and UT separately
+State and UT,Gujarat STBI,https://stbi.gujarat.gov.in/Index.aspx?MenuId=111&Redirect=5,Programme,Review public notices and PDFs,1,Check extensions and state eligibility
+State and UT,Rajasthan iStart,https://istart.rajasthan.gov.in/events/1213,Historical example,Discover new official announcements,1,Check event year and local participation rules
+State and UT,Kerala Startup Mission,https://startupmission.kerala.gov.in/,Portal,Search official announcements,2,Check local startup requirements
+State and UT,Tamil Nadu iTNT Hub,https://itnthub.tn.gov.in/,Portal,Search official announcements,2,Check eligibility for students versus registered startups
+Public sector,Public sector banks,https://www.pib.gov.in/PressReleasePage.aspx?PRID=2296383&lang=2&reg=48,Historical example,Discover new official announcements,2,Find current bank and institute calls and group joint editions
+Public institution,Reserve Bank of India,https://m.rbi.org.in/scripts/FS_RBIHackathon.aspx,Programme,Review public notices,2,Exclude worldwide editions without a distinct Indian track
+Company,Infosys,https://www.infosys.com/careers/hackwithinfy.html,Programme,Review current programme,1,Check degree and graduation year for HackWithInfy
+Company,JPMorganChase,https://www.jpmorganchase.com/careers/explore-opportunities/programs/tfsg-hackathons,Programme,Review current programme,1,Select only applications for the India cohort
+Company,Walmart Global Tech,https://public.walmart.com/content/converge/en_in/sparkathon/terms-conditions.html,Rules example,Discover new official announcements,2,Use current Sparkathon rules and eligible branches
+Company,Flipkart,https://stories.flipkart.com/announcement/flipkart-and-bengaluru-traffic-police-bring-ai-innovators-together-to-tackle-the-citys-traffic-challenges,Historical example,Discover new official announcements,2,Find new application announcements and verify co-organisers
+Company,HCLTech,https://amplified.hackerearth.com/,Programme,Review current programme,2,Distinguish the season and specific hackathon rounds
+Campus,IIT Gandhinagar,https://events.iitgn.ac.in/2026/bobhackathon/faq.html,Historical example,Discover new official announcements,2,Identify the lead organiser and official registration link
+Campus,IIT Kanpur,https://hackathon.iitk.ac.in/Hack%20IITK%20Guidelines.pdf,Rules example,Discover new official announcements,2,Check the current edition and external college eligibility
+Campus,IIT Delhi,https://robotics.iitd.ac.in/events/buildoff/register,Programme,Review current programme,2,Check department rules and whether the build event is a hackathon
