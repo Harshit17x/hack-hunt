@@ -4,6 +4,7 @@ import {calendar, cards, govIndia, myGov, mission, hackClub, kerala, brabble, pl
 import {assignCategory, newSources} from './directory.js'
 import {targets} from './endpoints.js'
 import {publicPage} from './access.js'
+import {collectDynamic} from './dynamic.js'
 import {sixHours} from './links.js'
 
 // The source registry is fixed. Registration destinations have their own restricted link checker.
@@ -50,8 +51,9 @@ export async function collect(previous, fetchText=download, now=Date.now(),force
     // Space out requests to the same host.
     if (fetchText===download && index<4) await wait(index*1100)
     try {
-      const html=fetchText===download && targets[id] ? (await publicPage(url)).body : await fetchText(url)
-      const parsed=parser(html,url)
+      const interactive=fetchText===download && ['hack2skill','bhashini','rajasthan'].includes(id)
+      const parsed=interactive ? await collectDynamic(id,url) :
+        parser(fetchText===download && targets[id] ? (await publicPage(url)).body : await fetchText(url),url)
       const data=Array.isArray(parsed)?{rows:parsed}:parsed
       updated[id] = {success:now,checked:now,url,...data}
       console.log(name, data.rows.length, 'matches before deduplication')

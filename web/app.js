@@ -184,8 +184,9 @@ function sourceRow(s){
   const extra=(s.leads||[]).length?'<details class="leads"><summary>'+s.leads.length+
     (s.kind==='Directory'?' directory links':' notices to review')+'</summary>'+s.leads.map(l=>link(l.url,l.name)).join('')+'</details>':''
   const time=s.checked?'Checked '+full(s.checked):''
+  const excluded=s.excluded?.length?'<details class="leads"><summary>'+s.excluded.length+' closed calls</summary>'+s.excluded.map(l=>link(l.url,l.name+' · '+l.reason)).join('')+'</details>':''
   const description=[s.reason,s.history,time].filter(Boolean).join(' · ')
-  return '<div class="source-row"><div>'+link(s.url,s.name)+'<small>'+esc(description)+'</small>'+extra+'</div>'+
+  return '<div class="source-row"><div>'+link(s.url,s.name)+'<small>'+esc(description)+'</small>'+extra+excluded+'</div>'+
     '<div class="source-kind"><b class="'+(s.kind==='Unavailable'||s.kind==='Manual'?'attention':'')+'">'+esc(s.kind)+'</b>'+
     '<small>'+s.count+(s.count===1?' match':' matches')+'</small></div></div>'
 }

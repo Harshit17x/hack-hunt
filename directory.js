@@ -153,6 +153,6 @@ export function coverage(state,events){
     const reason=manual?'Search public announcements manually':main.reason||''
     const url=manual?'https://www.google.com/search?q=site%3Alinkedin.com%2Fposts+hackathon+India+register&tbs=qdr:m':
       (feedPlatforms.includes(id)||id==='unstop'||id==='ksum'||id==='hc')?item.reference:targets[id]||main.url||item.reference
-    return {...item,url,kind,reason,count:total,checked:main.checked,success:main.success,history:main.error?reviewedHistory[id]:undefined,leads:main.leads||[]}
+    return {...item,url,kind,reason,count:total,checked:main.checked,success:main.success,excluded:main.excluded||[],history:main.error?reviewedHistory[id]:undefined,leads:main.leads||[]}
   })
 }
