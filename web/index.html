@@ -17,14 +17,22 @@
     <nav aria-label="Hackathon tools">
       <button id="sources" class="feed"><span class="light"></span><span id="feedLabel">Sources</span><i data-lucide="chevron-down"></i></button>
       <span class="divider"></span>
-      <button id="saved" class="saved ink-btn"><i data-lucide="bookmark"></i>Saved <span id="savedTotal">0</span></button>
+      <button id="theme" title="Switch to night theme" aria-label="Switch to night theme"><i data-lucide="moon"></i></button>
+      <button id="saved" class="saved ink-btn" title="Saved hackathons"><i data-lucide="bookmark"></i><span class="saved-label">Saved</span> <span id="savedTotal">0</span></button>
     </nav>
   </div>
 </header>
 <main>
   <section class="hero" aria-labelledby="question">
     <div class="art"></div>
-    <div id="wind" aria-hidden="true"></div>
+    <div id="wind" aria-hidden="true">
+      <svg class="gust" viewBox="0 0 900 340" preserveAspectRatio="none">
+        <path d="M10 262Q124 257 256 168T532 79Q582 74 625 76" />
+        <path d="M84 261Q169 246 255 182T449 96" />
+        <path d="M530 313Q759 280 928 124" />
+        <path d="M622 304Q794 265 929 150" />
+      </svg>
+    </div>
     <div class="wrap hero-inner">
       <div class="scope"><span class="flag"></span>India only<span class="slash"></span></div>
       <h1 id="question">Which hackathon<br>will you <em>join?<svg viewBox="0 0 200 16" preserveAspectRatio="none" aria-hidden="true"><path d="M2 14Q45 -1 189 3l-12 2L199 9Q70 7 12 15l9-4Z"/><path d="M30 15Q73 7 182 10L110 11Z"/></svg></em></h1>

@@ -1,9 +1,9 @@
 import '@fontsource/anton/latin.css'
 import './style.css'
-import {createIcons, Bookmark,Building2,Download,Monitor, ChevronDown, Globe, Search, ArrowRight, ArrowUpRight, ArrowUp, LayoutGrid,
+import {createIcons, Bookmark,Building2,Download,Monitor,Sun,Moon, ChevronDown, Globe, Search, ArrowRight, ArrowUpRight, ArrowUp, LayoutGrid,
   MapPin, Layers, Landmark, Pause, Play, ArrowDownUp, SlidersHorizontal, Trophy, Users, CalendarDays, X, RefreshCw, Check} from 'lucide'
 
-const icons = {Bookmark,Building2,Download,Monitor,ChevronDown,Globe,Search,ArrowRight,ArrowUpRight,ArrowUp,LayoutGrid,MapPin,Layers,
+const icons = {Bookmark,Building2,Download,Monitor,Sun,Moon,ChevronDown,Globe,Search,ArrowRight,ArrowUpRight,ArrowUp,LayoutGrid,MapPin,Layers,
   Landmark,Pause,Play,ArrowDownUp,SlidersHorizontal,Trophy,Users,CalendarDays,X,RefreshCw,Check}
 const draw = () => createIcons({icons})
 const $ = id => document.getElementById(id)
@@ -84,7 +84,7 @@ function card(e) {
     (e.prize?field('trophy',e.prize):'')+'</div>'+
     '<div class="card-bottom">'+field('calendar-days',status,urgent?'urgent':'')+'<span class="details">Details '+icon('arrow-up-right')+'</span></div></article>'
 }
-function render(reset=true){
+function render(reset=true,reveal=reset){
   if(reset)limit=12
   const list=matching()
   $('saved').setAttribute('aria-pressed',savedOnly)
@@ -100,6 +100,7 @@ function render(reset=true){
   $('filterCount').textContent=tags.length
   if($('term').value.trim())tags.push(['search','“'+$('term').value.trim()+'”'])
   $('active').innerHTML=tags.map(([k,v])=>'<button data-remove="'+k+'">'+esc(v)+icon('x')+'</button>').join('')
+  $('grid').classList.toggle('reveal',reveal)
   $('grid').setAttribute('aria-busy',loading)
   $('grid').innerHTML=open.slice(0,limit).map(card).join('')
   if (undated.length && limit>open.length) {
@@ -227,7 +228,7 @@ async function load(force=false){
   $('feedLabel').textContent=offline?'Offline':loading?'Updating':'Sources'
   $('notice').textContent=offline?'Local server unavailable. Showing previously loaded results.':summary.refreshError||''
   const changed=wasLoading!==loading||wasOffline!==offline||JSON.stringify(previous)!==JSON.stringify(events)
-  if(changed)render(false)
+  if(changed||!events.length)render(false,!previous.length&&!!events.length)
   if(force&&!offline&&!loading)notify('No further updates due')
   if(view==='sources'&&(force||changed)){
     const top=$('panel').scrollTop
@@ -248,6 +249,9 @@ document.addEventListener('click',ev=>{
     store('hackhunt-saved',[...bookmarks])
     if(view==='event-'+id)showEvent(id)
     render(false)
+    if(bookmarks.has(id)){
+      for(const mark of all('[data-save]'))if(mark.dataset.save===id)mark.classList.add('spark')
+    }
     notify(bookmarks.has(id)?'Saved on this device':'Removed from saved')
     return
   }
@@ -289,9 +293,21 @@ function placeholder(){
   $('term').placeholder=width<210?'Search events or cities…':width<320?'Search events, skills, cities…':'Search hackathons, organizers, cities…'
 }
 new ResizeObserver(placeholder).observe($('term'))
+let night=stored('hackhunt-night',false)
+function theme(){
+  document.documentElement.classList.toggle('night',night)
+  document.querySelector('meta[name="theme-color"]').content=night?'#18192c':'#fff7e6'
+  $('theme').innerHTML=icon(night?'sun':'moon')
+  $('theme').title=night?'Switch to day theme':'Switch to night theme'
+  $('theme').setAttribute('aria-label',$('theme').title)
+  draw()
+}
+$('theme').onclick=()=>{night=!night;store('hackhunt-night',night);theme()}
+theme()
 let paused=stored('hackhunt-paused',matchMedia('(prefers-reduced-motion: reduce)').matches)
 function motion(){
   document.body.classList.toggle('paused',paused)
+  document.documentElement.style.scrollBehavior=paused?'auto':''
   $('motion').innerHTML=icon(paused?'play':'pause')
   $('motion').title=paused?'Play animation':'Pause animation'
   $('motion').setAttribute('aria-label',$('motion').title)
@@ -299,6 +315,7 @@ function motion(){
 }
 for(let i=0;i<24;i++){
   const mote=document.createElement('span')
+  if(i%5===0)mote.className='leaf'
   mote.style.cssText='top:'+Math.random()*98+'%;left:'+(35+Math.random()*65)+'%;--speed:'+(5+Math.random()*6)+'s;--delay:-'+(i*2.4)+'s'
   $('wind').append(mote)
 }
@@ -307,6 +324,12 @@ for(const [offset,scale] of [[0,1],[1.1,.68],[1.9,.44]]){
   bird.className='bird'
   bird.style.cssText='--delay:'+offset+'s;--scale:'+scale
   $('wind').append(bird)
+}
+for(const [x,y] of [[58,19],[79,9],[52,67],[90,39],[64,31],[84,69],[96,18]]){
+  const star=document.createElement('div')
+  star.className='glint'
+  star.style.cssText='left:'+x+'%;top:'+y+'%;--delay:-'+(x/9)+'s'
+  $('wind').append(star)
 }
 $('motion').onclick=()=>{paused=!paused;store('hackhunt-paused',paused);motion()}
 motion()

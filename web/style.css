@@ -30,6 +30,11 @@ nav{gap:25px}
 .ink-btn,.primary,.control,.quick button,.motion{border:var(--stroke);border-radius:9px;background:var(--white);display:inline-flex;align-items:center;justify-content:center;gap:8px;font-size:14px;font-weight:750}
 .ink-btn{box-shadow:3px 3px var(--ink);padding:11px 18px}
 .saved{padding:8px 13px}
+#theme{border-radius:50%;width:35px;height:35px;background:#ffedbe;margin-inline:-8px}
+#theme:hover{transform:rotate(-16deg) scale(1.07)}
+#theme svg{fill:#ffbe43}
+#savedTotal{transition:background .2s}
+#saved{white-space:nowrap}
 .saved[aria-pressed=true],.quick [aria-pressed=true]{background:var(--ink);color:var(--paper)}
 #savedTotal,.total,#filterCount{background:var(--ink);color:white;border-radius:6px;min-width:22px;display:inline-grid;place-items:center;font:800 12px/1 DM;padding:5px 6px}
 .saved[aria-pressed=true] #savedTotal,#filterCount{background:var(--red)}
@@ -39,7 +44,7 @@ nav{gap:25px}
 .art:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#fff6e2 0 45.6%,transparent 49%);mask-image:linear-gradient(transparent 14%,black 22% 31%,transparent 44%)}
 .bird{position:absolute;top:19%;left:44%;width:28px;height:13px;opacity:0;animation:soar 17s var(--delay) infinite linear}
 .bird:before,.bird:after{content:"";position:absolute;background:var(--ink);width:52%;height:100%;clip-path:polygon(0 19%,49% 29%,80% 60%,100% 88%,97% 100%,52% 56%,36% 42%);transform-origin:100% 92%;animation:wing 2.8s var(--delay) infinite}
-.bird:after{right:0;scale:-1 1;translate:-98% 0}
+.bird:after{right:0;scale:-1 1;translate:-94% 0}
 @keyframes wing{0%,38%,100%{transform:rotate(-8deg)}12%,30%{transform:rotate(-49deg)}21%{transform:rotate(8deg)}}
 @keyframes soar{0%{transform:translate(-8vw,-4vh) scale(var(--scale))}10%,50%{opacity:.86}35%{transform:translate(2vw,-6vh) rotate(8deg) scale(var(--scale))}60%,100%{opacity:0;transform:translate(11vw,-4vh) scale(.16)}}
 #wind span{position:absolute;display:block;width:10px;height:4px;background:#ff4b22;clip-path:polygon(0 36%,70% 0,100% 23%,57% 100%);animation:fly var(--speed) var(--delay) infinite linear}
@@ -166,7 +171,7 @@ input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--red)}
 @media(max-width:760px){
   .art:after{display:none}.bird{left:39%;top:22%;width:18px;height:9px}
   .wrap{width:91%}.bar{height:60px}.brand{font-size:23px;gap:5px}.brand img{width:40px}
-  nav{gap:13px}.divider{display:none}.feed{font-size:12px;gap:6px}.feed svg{display:none}.light{width:7px;height:7px}
+  nav{gap:11px}#theme{width:28px;height:28px;margin:0}#theme svg{width:16px;height:16px}.divider{display:none}.feed{font-size:12px;gap:6px}.feed svg{display:none}.light{width:7px;height:7px}
   .saved{font-size:13px;padding:6px 8px;gap:5px;box-shadow:2px 2px var(--ink)}.saved svg{width:16px}.saved #savedTotal{font-size:11px;min-width:18px;padding:4px}
   .hero-inner{height:auto;padding-top:7vw;padding-bottom:22px}
   .art{height:49vw;background-size:cover;background-position:35% center;mask-image:linear-gradient(#000 77%,transparent)}
@@ -197,6 +202,8 @@ input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--red)}
   .quick{gap:5px;justify-content:space-between}.quick button{flex:auto;padding:7px 5px;font-size:11.5px;border-width:1.5px}
   .quick button:last-child svg{display:none}#search input::placeholder{font-size:12px}
 }
+@media(max-width:430px){.saved .saved-label{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}.saved{gap:3px;padding-inline:6px}}
+@media(max-width:345px){.saved svg{width:14px}.feed .light{display:none}}
 @media(max-width:375px){.feed{font-size:10px}nav{gap:9px}.brand{font-size:21px}.brand img{width:33px}.quick button{font-size:10.5px}}
 @media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}h1,h1 svg,dialog[open]{animation:none}*{transition:none!important}}
 
@@ -241,3 +248,67 @@ dialog[data-view=sources]{width:min(575px,94%)}
   .panel-bar{top:-19px}
 }
 @media(max-width:370px){.quick button svg,.quick button:last-child svg{display:none}.quick button{font-size:11px}}
+
+/* Dusk palette and light on the skyline */
+:root{transition:background-color .3s,color .2s}
+header,.hero,.art:after{transition:background-color .3s}
+.night{--ink:#fffaef;--paper:#18192c;--white:#24263e;--red:#ff7959;--mute:#c5c4d8;--line:#494c68;--stroke:2px solid #9090b2;color-scheme:dark}
+.night header{background:#1d1f34;border-color:#5b5b78}
+.night .brand img{filter:drop-shadow(0 0 1px #ffeddd)}
+.night #theme{background:#393957;color:#ffd269}
+.night .divider{background:#515473}
+.night .hero{background:var(--paper);border-color:#080914}
+.night .art:after{display:block;mask-image:none;background:linear-gradient(100deg,#17192e 5%,#1f203b 33%,#292743f0 42%,#4937576e 56%,#fb6b4305 68%),linear-gradient(0deg,#16162d85,transparent 51%)}
+.night .hero h1,.night .scope{text-shadow:2px 2px 0 #171328}
+.night .primary{background:#ff7959;color:#1e1321;border:2px solid #110e1c}
+.night .primary:hover{background:#ffad7b}
+.night input::placeholder{color:var(--mute)}
+.night .quick button,.night .motion{background:#29293f;border-color:#aaa8c6}
+.night .quick [aria-pressed=true],.night .saved[aria-pressed=true]{background:#ffcf6b;color:#1e1423;border-color:#130f1d}
+.night .quick button:hover,.night .control:hover,.night .motion:hover{background:#454567;color:white}
+.night .total,.night #active button,.night .schedule,.night .note{background:#383753;color:var(--ink)}
+.night #savedTotal,.night #filterCount{color:#1d172a}
+.night #search,.night .ink-btn,.night .card,.night dialog{box-shadow:4px 4px #090a15;border-color:#686b90}
+.night #search:focus-within{box-shadow:4px 4px var(--red)}
+.night .card-bottom{border-color:#555773}
+.night .tile{border-color:#121323}
+.night .meta span:first-child{background:#41445d}
+.night .meta .hybrid:first-child{background:#423867;color:#e6d4ff}
+.night .meta .online:first-child{background:#1b4648;color:#9bf3d3}
+.night .meta .onsite:first-child{background:#544330;color:#ffde8b}
+.night .card:hover{box-shadow:5px 6px #090a15;border-color:var(--red)}
+.night .urgent,.night .card:hover .details,.night .source-kind .attention{color:#ff9878}
+.night .source-kind b{color:#84dfbf}
+.night .bolt{stroke:#120f23;fill:#ffcd60}
+.night .bird:before,.night .bird:after{background:#151321}
+@media(max-width:970px){
+  .night .art:after{background:linear-gradient(93deg,#18192c 4%,#272642 37%,#272642df 46%,#6641513d 63%,transparent 72%)}
+}
+@media(max-width:760px){
+  .night .art:after{background:linear-gradient(97deg,#18192c 4%,#20213a 34%,#292845df 46%,#63425724 65%,transparent 80%)}
+}
+/* Wind trails, leaves and glints are drawn independently of the background. */
+.gust{position:absolute;height:100%;width:68%;right:0;fill:none;stroke-linecap:round;stroke:#fff9e4;stroke-width:2;pointer-events:none}
+.gust path{stroke-dasharray:0 1000;animation:gust 9s cubic-bezier(.35,0,.55,1) infinite}
+.gust path:nth-child(2){animation-delay:.11s;stroke-width:.9}
+.gust path:nth-child(3){animation-delay:-4.6s}
+.gust path:nth-child(4){animation-delay:-4.49s;stroke-width:.8}
+@keyframes gust{0%,34%,100%{opacity:0;stroke-dasharray:0 1000;stroke-dashoffset:0}8%{opacity:.8;stroke-dasharray:80 1000}25%,33%{opacity:0;stroke-dasharray:18 1000;stroke-dashoffset:-700}}
+#wind .leaf{width:19px;height:14px;background:linear-gradient(135deg,#ffad3d 42%,#ef451e 43%);clip-path:polygon(0 100%,31% 64%,6% 49%,25% 49%,13% 22%,44% 36%,46% 20%,57% 33%,87% 0,79% 43%,100% 42%,80% 63%,99% 76%,44% 77%)}
+.glint{position:absolute;display:none;width:14px;aspect-ratio:1;clip-path:polygon(50% 0,58% 41%,100% 50%,58% 59%,50% 100%,42% 59%,0 50%,42% 41%);background:#fff9ba;animation:shimmer 4.5s var(--delay) infinite}
+.night .glint{display:block}
+@keyframes shimmer{0%,45%,100%{opacity:.05;transform:scale(.3) rotate(0)}23%{opacity:1;transform:scale(1.1) rotate(90deg)}}
+.tile,.details svg,#search .primary svg{transition:transform .22s}
+@media(hover:hover){body:not(.paused) .card:hover .tile{transform:rotate(-6deg) scale(1.05)}body:not(.paused) .card:hover .details svg{transform:translate(2px,-2px)}body:not(.paused) #search .primary:hover svg{transform:translateX(4px)}}
+.reveal .card{animation:turn-page .32s cubic-bezier(.17,.75,.25,1) backwards}
+.reveal .card:nth-of-type(3n+2){animation-delay:50ms}
+.reveal .card:nth-of-type(3n){animation-delay:100ms}
+@keyframes turn-page{from{opacity:.3;translate:0 12px;rotate:-.65deg}to{opacity:1;translate:0 0;rotate:0deg}}
+.spark{position:relative}
+.spark:before{content:"";position:absolute;inset:-6px;border-radius:50%;background:repeating-conic-gradient(var(--red) 0 5deg,transparent 5deg 45deg);mask-image:radial-gradient(transparent 45%,black 46% 59%,transparent 60%);opacity:0;animation:burst .43s ease-out;pointer-events:none}
+@keyframes burst{0%{transform:scale(.6);opacity:0}35%{opacity:1}100%{transform:scale(1.2);opacity:0}}
+.syncing .light{background:#e7990f;animation:pulse 1.2s infinite}
+.paused .card,.paused dialog[open],.paused .spark:before,.paused .gust path{animation:none}
+.paused *{transition:none!important}
+@media(max-width:760px){.gust{height:52vw}}
+@media(prefers-reduced-motion:reduce){.reveal .card,.spark:before,.gust path{animation:none}}
