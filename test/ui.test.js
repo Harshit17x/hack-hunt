@@ -152,7 +152,7 @@ test('one start action reveals the app and releases keyboard focus',async t=>{
 
 test('Gujarat deep link includes sponsored future and campus listings and separates closed state calls',async t=>{
   const incoming={...event,category:'College',id:'gujarat',region:'Gujarat',city:'Ahmedabad',governmentRole:'Government-sponsored',
-    opens:new Date(now+200000).toISOString(),availability:'Opens later',title:'TechFest',agency:'GUJCOST',topics:['Robotics'],stages:['Pitch','Final'],steps:'First register a team.'}
+    opens:new Date(now+200000).toISOString(),availability:'Opens later',title:'TechFest',agency:'GUJCOST',venue:'Satellite, Ahmedabad',topics:['Robotics'],stages:['Pitch','Final'],steps:'First register a team.'}
   const archived=[{title:'HackTheHurdle 2026',org:'STBI',region:'Gujarat',deadline:'2026-12-13',url:'https://example.org/closed'}]
   const {get,click,window}=await mount(t,{},{
     events:[incoming,{...event,category:'College',title:'Surat College',region:'Gujarat',city:'Surat'},event],archived
@@ -167,6 +167,7 @@ test('Gujarat deep link includes sponsored future and campus listings and separa
   assert.match(get('[data-event=gujarat]').textContent,/Opens /)
   click('[data-details="gujarat"]')
   assert.match(get('#body').textContent,/GUJCOST/)
+  assert.match(get('#body').textContent,/VenueSatellite, Ahmedabad/)
   assert.match(get('#body').textContent,/Pitch/)
   assert.match(get('#body .primary').textContent,/View listing/)
   click('.close')
@@ -174,6 +175,9 @@ test('Gujarat deep link includes sponsored future and campus listings and separa
   assert.equal(window.location.hash,'#government')
   assert.equal(get('#count').textContent,'1')
   click('[data-quick=""]')
+  get('#term').value='Satellite'
+  get('#term').dispatchEvent(new window.Event('input'))
+  assert.equal(get('#grid').querySelectorAll('.card').length,1)
   get('#term').value='Gujarat'
   get('#term').dispatchEvent(new window.Event('input'))
   assert.equal(get('#grid').querySelectorAll('.card').length,2)

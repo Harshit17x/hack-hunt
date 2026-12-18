@@ -42,7 +42,8 @@ const programmes={
   },
   mp:{agency:'Government of Madhya Pradesh',region:'Madhya Pradesh',brief:'Propose a solution for mobility, safety, sanitation or logistics at Simhasth 2028 in Ujjain.'},
   'nsm-science-2027':{agency:'National Supercomputing Mission',brief:'Apply machine learning to a scientific or engineering problem. Shortlisted teams present their work at C-DAC in Pune.'},
-  'unstop-1843198':{official:'https://www.scetathon.com/',eventDates:'29–30 January 2027 · SCET, Surat',
+  'unstop-1843198':{official:'https://www.scetathon.com/',eventDates:'29–30 January 2027',
+    venue:'SCET campus, Dr. R. K. Desai Marg, Athwalines, Surat, Gujarat',
     fee:'Free to register · ₹750 per finalist team',brief:'Build a working prototype during a 24-hour campus hackathon in Surat.',
     steps:'Select a published problem, register on Unstop and submit your idea using the official template and a short video. Only finalists pay the team fee.'}
 }
@@ -66,7 +67,7 @@ export function enrich(event){
 // the upstream portal is temporarily offline.
 export const history=[
   {title:'HackTheHurdle 2026',org:'Savli Technology and Business Incubator · Gujarat DST',region:'Gujarat',
-    deadline:'2026-12-13',note:'The state extended its application deadline from 1 to 13 December. The call covered healthcare, manufacturing, agriculture and clean energy.',
+    deadline:'2026-12-13',note:'Applicants across Gujarat chose their nearest Regional Innovation Cell. The STBI office is in Manjusar, Vadodara. The state extended the deadline from 1 to 13 December.',
     url:'https://www.stbi.gujarat.gov.in/Index.aspx?MenuId=111&Redirect=5',
     alternate:'https://internshala.com/competitions/hackthehurdle-2026/'},
   {title:'Seva First Innovation Challenge 2026',org:'SSIP · Government of Gujarat',region:'Gujarat',

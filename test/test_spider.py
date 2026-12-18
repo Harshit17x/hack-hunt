@@ -84,6 +84,9 @@ class IndiaDiscovery(unittest.TestCase):
         self.assertEqual(rows[0]['governmentRole'],'Government-sponsored')
         self.assertEqual(rows[0]['team'],'2–4')
         self.assertEqual(rows[0]['opens'],'2027-01-01T00:00:00+05:30')
+        self.assertIn('Satellite, Ahmedabad',rows[0]['venue'])
+        self.assertIn('technology courses',rows[0]['eligibility'])
+        self.assertEqual(rows[0]['dates'][0]['date'],'15–22 Jan 2027')
         self.assertFalse(official('lokguj',doc,parse_day('15 Jan 2027'))[0])
 
     def test_ssip_launched_does_not_imply_registration_open(self):

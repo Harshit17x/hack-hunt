@@ -24,6 +24,7 @@ let channel='events', boardFilter='', sector=''
 let summary={}, events=[], status=[], savedOnly=false, limit=12, filters={}, quick='', loading=true, offline=false, view='', toastTimer
 const clock = new Intl.DateTimeFormat('en-IN',{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit',timeZone:'Asia/Kolkata'})
 const day = new Intl.DateTimeFormat('en-IN',{day:'numeric',month:'short',timeZone:'Asia/Kolkata'})
+const calendarDate = new Intl.DateTimeFormat('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Kolkata'})
 const full = n => clock.format(new Date(n))+' IST'
 const active = event => !event.closed && Date.parse(event.deadline||event.until)>Date.now()
 const selected = () => Object.entries(filters).filter(([,value])=>value)
@@ -47,7 +48,7 @@ function matching(){
   const tokens=$('term').value.trim().toLowerCase().split(/\s+/)
   const candidates=savedOnly ? [...bookmarks.values()].map(e=>events.find(x=>x.id===e.id)||{...e,unlisted:true}) : events.filter(active)
   const found=candidates.filter(e=>{
-    const searchable=[e.title,e.org,e.mode,e.category,e.platform,e.city,e.region,e.governmentRole,e.agency,e.eligibility,e.note,e.brief,e.steps,...(e.topics||[]),government(e)?'government govt':''].join(' ').toLowerCase()
+    const searchable=[e.title,e.org,e.mode,e.category,e.platform,e.city,e.region,e.venue,e.governmentRole,e.agency,e.eligibility,e.note,e.brief,e.steps,...(e.topics||[]),government(e)?'government govt':''].join(' ').toLowerCase()
     if (!tokens.every(t=>searchable.includes(t))) return false
     if(quick==='Government' && !sectorMatch(e,sector))return false
     if(quick==='Gujarat' && e.region!=='Gujarat')return false
@@ -324,7 +325,7 @@ function linkCheck(entry){
 function details(e){
   const field=(label,value)=>'<div><dt>'+label+'</dt><dd>'+esc(value||'Not listed')+'</dd></div>'
   const ready=active(e)&&!e.unlisted&&advertised(e)
-  const cutoff=!active(e)?'Closed':!e.deadline?'Confirm on site':e.dateOnly?day.format(new Date(e.deadline))+' · Time not listed':full(e.deadline)
+  const cutoff=!active(e)?'Closed':!e.deadline?'Confirm on site':e.dateOnly?calendarDate.format(new Date(e.deadline))+' · Time not listed':full(e.deadline)
   const links=[e.source&&e.source!==e.url&&link(e.source,'Source'),
     e.official&&link(e.official,/\.pdf$/i.test(e.official)?'Timeline':e.official.includes('drive.google.com')?'Problem statements':'Organizer')].filter(Boolean).join(' ')
   openPanel('event-'+e.id,'Hackathon details','<div class="intro">'+tile(e)+'<div><h3>'+esc(e.title)+'</h3><p>'+esc(e.org)+'</p></div>'+saveButton(e)+'</div>'+
@@ -332,7 +333,8 @@ function details(e){
     (e.topics?.length?'<div class="topics">'+e.topics.map(t=>'<span>'+esc(t)+'</span>').join('')+'</div>':'')+
     '<dl>'+field('Mode',[e.mode,regionName(e)].filter(Boolean).join(' · '))+field('Hosted on',e.platform)+
     field('Organizer type',e.governmentRole||e.category)+(e.agency?field('Public agency',e.agency):'')+
-    (e.opens?field('Registration starts',day.format(new Date(e.opens))):'')+(e.eventDates?field('Event dates',e.eventDates):'')+
+    (e.opens?field('Registration starts',calendarDate.format(new Date(e.opens))):'')+(e.eventDates?field('Event dates',e.eventDates):'')+
+    (e.venue?field('Venue',e.venue):'')+
     field('Prizes',e.prize)+field('Team size',e.team)+field('Entry fee',e.fee)+field('Apply by',cutoff)+
     field('Eligibility',e.eligibility)+'</dl>'+(e.note?'<p class="note">'+esc(e.note)+'</p>':'')+
     (e.steps?'<h4>How to enter</h4><p class="brief">'+esc(e.steps)+'</p>':'')+

@@ -243,10 +243,14 @@ def official(key,page,now):
                         deadline=close,team='2–4',category='College',governmentRole='Government-sponsored',
                         agency='GUJCOST · Gujarat Department of Science & Technology',
                         opens=parse_day(opens[1]).replace(hour=0,minute=0,second=0).isoformat(),
-                        fee='Free',prize='₹40,000+ pool',eventDates='1 February 2027 · Ahmedabad',
-                        eligibility='Students from colleges across Gujarat.',
+                        fee='Free',prize='₹40,000+ pool',eventDates='1 February 2027',
+                        venue='Lokmanya Institute, Satellite, Ahmedabad, Gujarat. Finalists receive the hall details.',
+                        eligibility='Students in technology courses at Gujarat colleges, including BCA, MCA, BE, B.Tech, CS and IT. Ask the institute about other courses.',
                         brief='A 24-hour build for student teams. Topics include healthcare, smart cities, AI and financial technology.',
-                        steps='Register as a team during the January window. The institute plans to invite 25 teams to the campus final.',
+                        steps='The team leader registers the whole team. Submit a prototype, documentation and a demo video online. The institute plans to invite 25 teams to the campus final.',
+                        dates=[dict(name='Online challenge',date='15–22 Jan 2027'),
+                               dict(name='Evaluation',date='23–25 Jan 2027'),
+                               dict(name='Campus final',date='1 Feb 2027')],
                         platform='Lokmanya Institute')
             return [row],[]
         return [],[]
