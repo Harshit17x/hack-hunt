@@ -1,0 +1,23 @@
+{
+  "name": "hackhunt-india",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node build.js",
+    "start": "npm run build && node server.js",
+    "scrape": "node scraper.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "^5.3.1",
+    "@fontsource/anton": "^5.3.1",
+    "cheerio": "^1.2.0",
+    "esbuild": "^0.28.2",
+    "ical.js": "^2.2.1",
+    "lucide": "^1.94.0"
+  }
+}
