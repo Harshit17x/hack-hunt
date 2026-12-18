@@ -218,6 +218,53 @@ def official(key,page,now):
     source=SITES[key]
     body=text(page.css('body'))
     records,leads=[],{}
+    if key=='ssip':
+        for tr in page.css('tr'):
+            name=clean(tr.css('a').xpath('string()').get())
+            if not name or re.search('completed|closed|past|cancelled',text(tr),re.I):
+                continue
+            dest=url_for(page.url,tr.css('a::attr(href)').get())
+            # SSIP keeps "Launched" on the page even after the dated challenge has ended.
+            if dest and not name.startswith('Seva First Innovation Challenge 2026'):
+                leads[dest]=name+' · SSIP Gujarat'
+        return [],[dict(name=n,url=u) for u,n in leads.items()]
+    if key=='dotsurat':
+        if 'DotSlash 10.0' in body and '20 – 21 February 2027' in body and now<parse_day('20 Feb 2027'):
+            return [],[dict(name='DotSlash 10.0 · SVNIT Surat, Gujarat · 20–21 Feb 2027 · Check registration dates',url=page.url)]
+        return [],[]
+    if key=='lokguj':
+        close=cutoff(body)
+        opens=re.search(r'Registration Starts:\s*('+DATE+')',body)
+        if ('Lokmanya TechFest 2027' in body and 'GUJCOST' in body and 'Ahmedabad, Gujarat' in body and
+                opens and close and close>now and 'Registration Closed' not in body):
+            # The institute publishes the team range and the registration window.
+            row=listing(page.url,'https://www.lokmanya.ac.in/techfest','Lokmanya TechFest 2027',
+                        'Lokmanya Institute of Management and Computer Application','In-person','Ahmedabad',body,
+                        deadline=close,team='2–4',category='College',governmentRole='Government-sponsored',
+                        agency='GUJCOST · Gujarat Department of Science & Technology',
+                        opens=parse_day(opens[1]).replace(hour=0,minute=0,second=0).isoformat(),
+                        fee='Free',prize='₹40,000+ pool',eventDates='1 February 2027 · Ahmedabad',
+                        eligibility='Students from colleges across Gujarat.',
+                        brief='A 24-hour build for student teams. Topics include healthcare, smart cities, AI and financial technology.',
+                        steps='Register as a team during the January window. The institute plans to invite 25 teams to the campus final.',
+                        platform='Lokmanya Institute')
+            return [row],[]
+        return [],[]
+    if key=='tncop':
+        close=re.search(r'Submit your abstract by ('+DATE+')',body)
+        if ('TN Police Hackathon 2026' in body and 'Cyber Crime Wing' in body and close and
+                parse_day(close[1])>now and 'Applications open' in body):
+            # The registration link in the Cyber Crime Wing announcement resolves to this Google Form.
+            row=listing(page.url,'https://docs.google.com/forms/d/1VM1HDC6RGoH0VA2Ni7fjnUC3cDH1Rj4NCbxnHjbQ-rQ/viewform',
+                        'TN Police Hackathon 2026','Tamil Nadu Police · Cyber Crime Wing','In-person','Chennai',body,
+                        category='Government',deadline=parse_day(close[1]),fee='Free',prize='₹1 lakh first prize',
+                        eventDates='29 January 2027 · Venue to be confirmed',
+                        eligibility='Students, innovators and technology enthusiasts. Check the form for team rules.',
+                        brief='Choose a challenge in cybercrime investigation, digital intelligence or fraud prevention.',
+                        steps='Sign in to Google and submit your abstract by the deadline. Check the event notice for the final venue.',
+                        official='https://drive.google.com/drive/folders/1Cn_WnMkIEnHpegf3_R2QILqcmnFEIJ88')
+            return [row],[]
+        return [],[]
     if key=='govchallenge':
         # MyGov mixes archived submissions and open calls in the same result list.
         for card in page.css('.challenge_item'):

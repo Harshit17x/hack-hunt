@@ -164,5 +164,12 @@ export function unstopDetails(html) {
   const match = close.match(/^(\d+ \w+)'(\d\d), (\d+:\d+ [AP]M) IST$/)
   const deadline = match && new Date(match[1]+' 20'+match[2]+' '+match[3]+' GMT+0530').toISOString()
   const closed = /(?:registration|applications?) (?:are |is )?closed/i.test(clean($('.reg_box').first().text()))
-  return Object.fromEntries(Object.entries({team,eligibility,prize,official,deadline,closed}).filter(([,v])=>v))
+  const stages=$('.round-info h3').toArray().map(el=>clean($(el).text())).filter(t=>t&&t.length<=90).slice(0,6)
+  const dates=$('.dates_box li').toArray().flatMap(el=>{
+    const name=clean($(el).find('span').first().text()),date=clean($(el).find('strong').first().text())
+    return name && name.length<=100 && !/registration deadline/i.test(name) && /IST$/.test(date)?[{name,date}]:[]
+  }).slice(0,6)
+  const topics=['Machine Learning','AI','Healthcare','Agriculture','Education','Robotics','Blockchain','Cybersecurity','FinTech','IoT','Sustainability','Web3','Open Innovation'].filter(t=>new RegExp('\\b'+t+'\\b','i').test(detail)).slice(0,5)
+  const extras={...(stages.length?{stages}:{}),...(dates.length?{dates}:{}),...(topics.length?{topics}:{})}
+  return Object.fromEntries(Object.entries({team,eligibility,prize,official,deadline,closed,...extras}).filter(([,v])=>v))
 }

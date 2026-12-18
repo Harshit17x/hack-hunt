@@ -31,5 +31,9 @@
   {"id":"hackquest","name":"HackQuest","url":"https://www.hackquest.io/hackathons","category":"Listing sites"},
   {"id":"mlhevents","name":"MLH · 2027 season","url":"https://www.mlh.com/seasons/2027/events","category":"Listing sites"},
   {"id":"hackathonindia","name":"Hackathons India","url":"https://indiahackathons.com/","category":"Listing sites"},
-  {"id":"junction","name":"AID Nagpur · Junction","url":"https://junction2027.aidnagpur.in/","category":"Programmes"}
+  {"id":"junction","name":"AID Nagpur · Junction","url":"https://junction2027.aidnagpur.in/","category":"Programmes"},
+  {"id":"ssip","name":"SSIP Gujarat · Hackathons","url":"https://www.ssipgujarat.in/hackathon.php","category":"Government portals"},
+  {"id":"lokguj","name":"Lokmanya TechFest · GUJCOST","url":"https://internshala.com/competitions/lokmanya-techfest-2027-hackathon/","category":"Programmes"},
+  {"id":"tncop","name":"Tamil Nadu Police · Eventopia","url":"https://eventopia.in/event/tn-police-hackathon-2026-2027-01-29-r04","category":"Programmes"},
+  {"id":"dotsurat","name":"SVNIT Surat · DotSlash","url":"https://hackatdotslash.co.in/","category":"Campus"}
 ]

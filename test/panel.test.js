@@ -48,3 +48,15 @@ test('a broken downstream step prevents an active listing from being treated as 
   assert.equal(data.audit.counts.broken,1)
   assert.match(report(data.links),/Broken application step/)
 })
+
+test('regional search distinguishes government sponsorship, campus calls and closed rounds',()=>{
+  const gujarat={...event,alternate:undefined,id:'college',category:'College',mode:'In-person',city:'Surat',url:'https://example.org/campus'}
+  const sponsored={...gujarat,id:'supported',city:'Ahmedabad',url:'https://example.org/sponsored',opens:'2027-01-01T00:00:00+05:30',governmentRole:'Government-sponsored'}
+  const local={latest:{success:now,rows:[gujarat,sponsored]}}
+  const data=panel(local,{[sponsored.url]:{state:'action'}},now)
+  assert.ok(data.events.every(e=>e.region==='Gujarat'))
+  assert.equal(data.events.find(e=>e.id==='college').governmentRole,undefined)
+  assert.equal(data.events.find(e=>e.id==='supported').availability,'Opens later')
+  assert.equal(data.archived.find(e=>e.title.includes('HackTheHurdle')).deadline,'2026-12-13')
+  assert.equal(data.links.length,2)
+})

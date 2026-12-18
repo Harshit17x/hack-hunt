@@ -1,3 +1,4 @@
+import {enrich,history} from './programmes.js'
 import {coverage} from './directory.js'
 import {results} from './scraper.js'
 import {sixHours} from './links.js'
@@ -20,7 +21,8 @@ function checkFor(row,checks,now){
   return {state,checked,code,reason}
 }
 const inactive=check=>check.state==='closed'||check.state==='broken'
-export function availability(row){
+export function availability(row,now=Date.now()){
+  if(row.opens&&Date.parse(row.opens)>now)return 'Opens later'
   const step=row.applicationStep?.check
   if(step&&inactive(step))return 'Broken application step'
   if(row.conflict)return 'Conflicting dates'
@@ -41,19 +43,19 @@ export function panel(state,checks,now=Date.now()){
   for(const item of data.events){
     const primary=checkFor(item,checks,now)
     const alt=item.alternate
-    const row={...item,...checks[item.url]?.details,check:primary}
+    const row=enrich({...item,...checks[item.url]?.details,check:primary})
     if(new URL(row.url).hostname==='form.jotform.com')row.platform='Jotform'
     row.team=formatTeam(row.team)
     if(alt)row.alternate={...alt,check:checkFor(alt,checks,now)}
     if(item.applicationStep)row.applicationStep={...item.applicationStep,check:checkFor(item.applicationStep,checks,now)}
-    row.availability=availability(row)
+    row.availability=availability(row,now)
     for(const entry of [row,row.alternate,row.applicationStep].filter(Boolean)){
       links.push({title:item.title,platform:entry.platform,team:row.team,url:entry.url,availability:row.availability,...entry.check})
     }
     if(inactive(primary)||row.closed){
       if(!row.alternate||inactive(row.alternate.check))continue
       Object.assign(row,row.alternate,{alternate:undefined,closed:false})
-      row.availability=availability(row)
+      row.availability=availability(row,now)
     }
     if(row.alternate && inactive(row.alternate.check))delete row.alternate
     if(row.deadline&&Date.parse(row.deadline)<=now)continue
@@ -64,7 +66,16 @@ export function panel(state,checks,now=Date.now()){
   }
   const audit={total:links.length,checked:links.filter(l=>l.checked).length,counts:{}}
   for(const link of links)audit.counts[link.state]=(audit.counts[link.state]||0)+1
-  return {events,links,audit,status:coverage(state,events,now)}
+  const status=coverage(state,events,now)
+  const archived=history.filter(h=>Date.parse(h.deadline+'T23:59:59+05:30')<now && !events.some(e=>e.title===h.title))
+  for(const source of status){
+    if(!['Central government','State and UT','Government portals'].includes(source.category))continue
+    for(const item of source.excluded){
+      if(!item.url||archived.some(h=>h.url===item.url)||events.some(e=>e.url===item.url))continue
+      archived.push({title:item.name,url:item.url,org:source.name,note:item.reason})
+    }
+  }
+  return {events,links,audit,status,archived}
 }
 
 export function csv(lines){

@@ -67,3 +67,11 @@ test('a failed source keeps its previous snapshot while fresh sources are cached
   assert.equal(updated.calendar.rows[0].id,event.id)
   assert.equal(updated.calendar.success,1)
 })
+
+test('Unstop event stages and round deadlines remain distinct from registration',()=>{
+  const info=unstopDetails('<h1>Demo</h1><div class="reg_box"></div><div id="detail-tab"><p class="default-editor">AI and robotics</p></div><div class="round-info"><h3>Final pitch</h3></div><ul class="dates_box"><li><strong>20 Dec 2026 IST</strong><span>Presentation</span></li></ul>')
+  assert.deepEqual(info.stages,['Final pitch'])
+  assert.deepEqual(info.topics,['AI','Robotics'])
+  assert.equal(info.dates[0].name,'Presentation')
+  assert.equal(info.deadline,undefined)
+})

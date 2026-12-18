@@ -77,3 +77,17 @@ class IndiaDiscovery(unittest.TestCase):
         doc=page('nit','''Team Registration Closed. Student hackathon 2027·JAN 9-10
                   <a href="hackflyer2027.pdf">Flyer</a>Registration closes 25 Dec 2026 for shortlisted teams''')
         self.assertEqual(official('nit',doc,self.now),([],[]))
+
+    def test_state_sponsored_entry_window(self):
+        doc=page('lokguj','Lokmanya TechFest 2027 Ahmedabad, Gujarat GUJCOST Registration Starts: 1 January 2027 Registration Deadline: 14 January 2027')
+        rows,_=official('lokguj',doc,self.now)
+        self.assertEqual(rows[0]['governmentRole'],'Government-sponsored')
+        self.assertEqual(rows[0]['team'],'2–4')
+        self.assertEqual(rows[0]['opens'],'2027-01-01T00:00:00+05:30')
+        self.assertFalse(official('lokguj',doc,parse_day('15 Jan 2027'))[0])
+
+    def test_ssip_launched_does_not_imply_registration_open(self):
+        doc=page('ssip','<table><tr><td><a href="https://sfic.co.in/">Seva First Innovation Challenge 2026</a></td><td>Launched</td></tr><tr><td><a href="/next">Next Gujarat Hackathon</a></td><td>Launched</td></tr></table>')
+        rows,notices=official('ssip',doc,self.now)
+        self.assertFalse(rows)
+        self.assertEqual([x['name'] for x in notices],['Next Gujarat Hackathon · SSIP Gujarat'])
