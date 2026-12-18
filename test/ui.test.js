@@ -12,7 +12,7 @@ const now=Date.now()
 const event={title:'Build India',org:'India Builders',city:'Pune',mode:'Hybrid',url:'https://apply.example.org/',platform:'Portal',
   team:'2–4',availability:'Apply button visible',category:'Company',deadline:new Date(now+86400000).toISOString(),id:'one',check:{state:'action',checked:now,reason:'Application action found'}}
 const events=[event,{...event,title:'State challenge',category:'Government',id:'two',team:'',availability:'Broken application step',applicationStep:{platform:'Extra',url:'https://bad.example.org/',check:{state:'broken',reason:'Page not found'}},alternate:{platform:'Forms',url:'https://forms.example.org/',check:{state:'signin',reason:'Sign-in required'}}}]
-async function mount(t){
+async function mount(t,snapshots={}){
   const {window}=new JSDOM(html,{url:'http://localhost:4173',runScripts:'outside-only'})
   t.after(()=>window.close())
   window.matchMedia=()=>({matches:false})
@@ -20,7 +20,7 @@ async function mount(t){
   window.HTMLElement.prototype.scrollIntoView=()=>{}
   window.HTMLDialogElement.prototype.showModal=function(){this.open=true}
   window.HTMLDialogElement.prototype.close=function(){this.open=false;this.dispatchEvent(new window.Event('close'))}
-  window.fetch=async()=>({ok:true,json:async()=>({events,status:coverage({},[]),last:now,next:now+sixHours,refreshing:false,audit:{total:3,checked:3,counts:{signin:1,action:2}}})})
+  window.fetch=async()=>({ok:true,json:async()=>({events,status:coverage(snapshots,[]),last:now,next:now+sixHours,refreshing:false,audit:{total:3,checked:3,counts:{signin:1,action:2}}})})
   window.eval(bundle.outputFiles[0].text)
   await new Promise(resolve=>setImmediate(resolve))
   const get=selector=>window.document.querySelector(selector)
@@ -90,4 +90,45 @@ test('registration status filter isolates broken routes and keeps them non-click
   assert.match(get('#body').textContent,/Page not found/)
   assert.equal(get('a[href="https://bad.example.org/"]'),null)
   assert.match(get('#body .primary').textContent,/View listing/)
+})
+
+test('community search, matching event, source-specific empty state and return to listings',async t=>{
+  const url='https://www.reddit.com/r/pune/comments/1234/build/'
+  const {get,click,window}=await mount(t,{reddit:{rows:[],kind:'Indirect',leads:[{name:'Build India <b>meetup</b>',url,via:'Partner site',match:'Build India'}]}})
+  click('[data-channel=social]')
+  assert.ok(get('#results').hidden)
+  assert.equal(get('#postTotal').textContent,'1')
+  assert.equal(get('.dispatch h3').textContent,'Build India <b>meetup</b>')
+  assert.equal(get('.outbound').href,url)
+  click('[data-open]')
+  assert.match(get('#body').textContent,/Build India/)
+  click('.close')
+  click('[data-board=X]')
+  assert.equal(get('.dispatch'),null)
+  assert.equal(get('.public-search').querySelectorAll('a').length,3)
+  click('[data-board=Reddit]')
+  get('#term').value='absent'
+  get('#term').dispatchEvent(new window.Event('input'))
+  assert.equal(get('.dispatch'),null)
+  click('.clear-query')
+  assert.ok(get('.dispatch'))
+  click('[data-quick=Company]')
+  assert.ok(get('#board').hidden)
+  assert.ok(!get('#results').hidden)
+})
+test('noticeboard excludes directory indexes and links government events to their evidence',async t=>{
+  const {get,click}=await mount(t,{
+    states:{rows:[],kind:'Directory',leads:[{name:'State index',url:'https://example.org/state'}]},
+    iitmadras:{rows:[],kind:'Monitor',leads:[{name:'IIT hackathon',url:'https://example.org/call'}]}
+  })
+  click('[data-channel=notices]')
+  assert.equal(get('#noticeTotal').textContent,'2')
+  click('[data-board=Campus]')
+  assert.equal(get('.dispatch a').href,'https://example.org/call')
+  click('[data-board=Government]')
+  click('.related')
+  assert.match(get('#body').textContent,/State challenge/)
+  click('.close')
+  click('#saved')
+  assert.ok(get('#board').hidden)
 })

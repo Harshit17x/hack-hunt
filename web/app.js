@@ -1,9 +1,9 @@
 import '@fontsource/anton/latin.css'
 import './style.css'
-import {createIcons, Bookmark,Building2,Download,Monitor,Sun,Moon, ChevronDown, Globe, Search, ArrowRight, ArrowUpRight, ArrowUp, LayoutGrid,
+import {createIcons, Bookmark,Megaphone,MessagesSquare,Building2,Download,Monitor,Sun,Moon, ChevronDown, Globe, Search, ArrowRight, ArrowUpRight, ArrowUp, LayoutGrid,
   MapPin, Layers, Landmark, Pause, Play, ArrowDownUp, SlidersHorizontal, Trophy, Users, CalendarDays, X, RefreshCw, Check} from 'lucide'
 
-const icons = {Bookmark,Building2,Download,Monitor,Sun,Moon,ChevronDown,Globe,Search,ArrowRight,ArrowUpRight,ArrowUp,LayoutGrid,MapPin,Layers,
+const icons = {Bookmark,Megaphone,MessagesSquare,Building2,Download,Monitor,Sun,Moon,ChevronDown,Globe,Search,ArrowRight,ArrowUpRight,ArrowUp,LayoutGrid,MapPin,Layers,
   Landmark,Pause,Play,ArrowDownUp,SlidersHorizontal,Trophy,Users,CalendarDays,X,RefreshCw,Check}
 const draw = (root=document) => createIcons({icons,root})
 const $ = id => document.getElementById(id)
@@ -19,6 +19,7 @@ function store(key,value) {
 }
 const bookmarks = new Map(stored('hackhunt-saved',[]))
 const updateTotal = () => $('savedTotal').textContent=bookmarks.size
+let channel='events', boardFilter=''
 let summary={}, events=[], status=[], savedOnly=false, limit=12, filters={}, quick='', loading=true, offline=false, view='', toastTimer
 const clock = new Intl.DateTimeFormat('en-IN',{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit',timeZone:'Asia/Kolkata'})
 const day = new Intl.DateTimeFormat('en-IN',{day:'numeric',month:'short',timeZone:'Asia/Kolkata'})
@@ -86,7 +87,76 @@ function card(e) {
     (e.prize?field('trophy',e.prize):'')+'</div>'+
     '<div class="card-bottom">'+field('calendar-days',status,urgent?'urgent':'')+'<span class="details">Details '+icon('arrow-up-right')+'</span></div></article>'
 }
+function boards(){
+  const social=[], notices=[]
+  for(const e of events){
+    if(e.category!=='Government'||!active(e))continue
+    notices.push({name:e.title,group:'Government',by:e.org,via:e.availability,event:e})
+  }
+  for(const source of status){
+    if(['states','union','gujarat','infosys'].includes(source.id)||source.kind==='Unavailable')continue
+    for(const item of source.leads||[]){
+      if(item.expires && item.expires<=Date.now())continue
+      if(source.category==='Social'){
+        const event=item.match && events.find(e=>active(e)&&e.title.toLowerCase().includes(item.match.toLowerCase()))
+        social.push({...item,group:source.name,by:source.name,event})
+        continue
+      }
+      const government=['Government portals','Central government','State and UT','Public institution','Public sector'].includes(source.category)
+      const group=government?'Government':source.category==='Campus'?'Campus':source.category==='Listing sites'?'Directories':''
+      if(!group||/apply by \d+\/\d+\/2[0-5]\b|historical|expired|closed|winners|\b202[0-5]\b/i.test(item.name))continue
+      if(notices.some(n=>n.url===item.url||n.event?.source===item.url||n.event?.url===item.url))continue
+      notices.push({...item,group,by:source.name,via:'Notice to review'})
+    }
+  }
+  return {social,notices}
+}
+function renderBoard(items){
+  const posts=channel==='social'
+  const networks=status.filter(s=>s.category==='Social')
+  const groups=posts?networks.map(s=>s.name):['Government','Campus','Directories']
+  const query=$('term').value.trim().toLowerCase().split(/\s+/)
+  const matches=items.filter(item=>query.every(t=>[item.name,item.by,item.group,item.event?.city].join(' ').toLowerCase().includes(t)))
+  const results=matches.filter(item=>!boardFilter||item.group===boardFilter)
+  const heading=posts?'Community posts':'Noticeboard'
+  const help=posts?'Posts can help you find a team or hear about a launch. Check entry details on the organizer’s site.':
+    'Browse government calls, campus notices and directory announcements. Check the organizer’s dates before applying.'
+  const filter=group=>'<button data-board="'+esc(group)+'" aria-pressed="'+(group===boardFilter)+'">'+esc(group||'All')+
+    '<span>'+matches.filter(item=>!group||item.group===group).length+'</span></button>'
+  const itemCard=item=>{
+    const event=item.event
+    const button=event?'<button class="related" data-open="'+esc(event.id)+'">Event details '+icon('arrow-right')+'</button>':''
+    const open=item.url?link(item.url,posts?'Read post':'View notice','outbound'):''
+    const date=event?.deadline?' · Apply by '+day.format(new Date(event.deadline)):''
+    return '<article class="dispatch" data-group="'+esc(item.group)+'"><div class="dispatch-source">'+
+      icon(posts?'messages-square':item.group==='Government'?'landmark':'megaphone')+esc(item.by)+'</div>'+
+      '<h3>'+esc(item.name)+'</h3><p>'+esc((item.via||'Public link')+date)+'</p><div class="dispatch-links">'+open+button+'</div></article>'
+  }
+  const queryTag=$('term').value.trim()?'<button class="clear-query" data-remove="search">Clear “'+esc($('term').value.trim())+'” '+icon('x')+'</button>':''
+  const limited=networks.filter(s=>s.kind!=='Post search').map(s=>s.name)
+  const scope=posts && limited.length?' Using partner links and reviewed posts for '+limited.join(', ')+'.':''
+  const search=posts?'<div class="public-search"><b>Search public posts</b>'+networks.map(s=>link(s.url,s.name)).join('')+'</div>':''
+  $('board').innerHTML='<div class="board-intro"><h2>'+heading+'</h2><p>'+esc(help+scope)+'</p></div>'+
+    '<div class="board-options" role="group" aria-label="Select a source">'+['',...groups].map(filter).join('')+queryTag+'</div>'+
+    '<div class="grid reveal" aria-live="polite">'+(results.length?results.map(itemCard).join(''):'<p class="empty">'+
+      (loading?'Checking sources…':posts?'No matching posts. Try a public search below.':'No matching notices. Try a different source or keyword.')+'</p>')+'</div>'+search
+  draw($('board'))
+}
 function render(reset=true,reveal=reset){
+  const feeds=boards(), listing=channel==='events'
+  $('postTotal').textContent=feeds.social.length
+  $('noticeTotal').textContent=feeds.notices.length
+  $('board').hidden=listing
+  $('results').hidden=!listing
+  $('term').setAttribute('aria-label',listing?'Search hackathons':channel==='social'?'Search community posts':'Search notices')
+  placeholder()
+  all('[data-channel]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.channel===channel))
+  if(!listing){
+    $('saved').setAttribute('aria-pressed',false)
+    all('[data-quick]').forEach(b=>b.setAttribute('aria-pressed',false))
+    renderBoard(feeds[channel])
+    return
+  }
   if(reset)limit=12
   const list=matching()
   $('saved').setAttribute('aria-pressed',savedOnly)
@@ -184,15 +254,17 @@ function showEvent(id){
   if(e)details(events.includes(e)?e:{...e,unlisted:true})
 }
 function sourceRow(s){
+  const posts=s.category==='Social'
+  const count=posts?s.leads.length:s.count
   const extra=(s.leads||[]).length?'<details class="leads"><summary>'+s.leads.length+
-    (s.kind==='Directory'?' directory links':' notices to review')+'</summary>'+s.leads.map(l=>link(l.url,l.name)).join('')+'</details>':''
+    (posts?' posts':s.kind==='Directory'?' directory links':' notices to review')+'</summary>'+s.leads.map(l=>link(l.url,l.name)).join('')+'</details>':''
   const time=s.checked?'Checked '+full(s.checked):''
   const excluded=s.excluded?.length?'<details class="leads"><summary>'+s.excluded.length+' closed calls</summary>'+s.excluded.map(l=>link(l.url,l.name+' · '+l.reason)).join('')+'</details>':''
   const backups=(s.fallbacks||[]).map(url=>link(url,new URL(url).hostname.replace(/^www\./,'')+(url.endsWith('xml')?' index':''))).join(' ')
   const description=[s.reason,s.history,time].filter(Boolean).join(' · ')
   return '<div class="source-row"><div>'+link(s.url,s.name)+'<small>'+esc(description)+'</small>'+backups+extra+excluded+'</div>'+
     '<div class="source-kind"><b class="'+(['Unavailable','Manual','Fallback','Indirect'].includes(s.kind)?'attention':'')+'">'+esc(s.kind)+'</b>'+
-    '<small>'+s.count+(s.count===1?' match':' matches')+'</small></div></div>'
+    '<small>'+count+(posts?(count===1?' post':' posts'):count===1?' match':' matches')+'</small></div></div>'
 }
 function sourcesPanel(){
   const {audit,last,next}=summary
@@ -222,7 +294,7 @@ async function load(force=false){
   if(requesting)return
   requesting=true
   clearTimeout(timer)
-  const wasLoading=loading, previous=events, wasOffline=offline
+  const wasLoading=loading, previousStatus=status, previous=events, wasOffline=offline
   try{
     const response=await fetch(force?'/api/refresh':'/api/events',{method:force?'POST':'GET'})
     if(!response.ok)throw Error()
@@ -235,7 +307,7 @@ async function load(force=false){
   $('sources').classList.toggle('syncing',loading)
   $('feedLabel').textContent=offline?'Offline':loading?'Updating':'Sources'
   $('notice').textContent=offline?'Local server unavailable. Showing previously loaded results.':summary.refreshError||''
-  const changed=wasLoading!==loading||wasOffline!==offline||JSON.stringify(previous)!==JSON.stringify(events)
+  const changed=JSON.stringify(previousStatus)!==JSON.stringify(status)||wasLoading!==loading||wasOffline!==offline||JSON.stringify(previous)!==JSON.stringify(events)
   if(changed||!events.length)render(false,!previous.length&&!!events.length)
   if(force&&!offline&&!loading)notify('No further updates due')
   if(view==='sources'&&(force||changed)){
@@ -249,6 +321,20 @@ async function load(force=false){
 }
 document.addEventListener('click',ev=>{
   const button=ev.target.closest('button')
+  if(button?.dataset.channel){
+    channel=button.dataset.channel
+    savedOnly=false
+    boardFilter=''
+    render()
+    return
+  }
+  if(button?.hasAttribute('data-board')){
+    boardFilter=button.dataset.board
+    render()
+    all('[data-board]').find(b=>b.dataset.board===boardFilter)?.focus({preventScroll:true})
+    return
+  }
+  if(button?.dataset.open){showEvent(button.dataset.open);return}
   if(button?.dataset.save){
     const id=button.dataset.save, e=find(id)
     if(!e)return
@@ -266,6 +352,7 @@ document.addEventListener('click',ev=>{
   const card=ev.target.closest('[data-event]')
   if(card)showEvent(card.dataset.event)
   if(button?.hasAttribute('data-quick')){
+    if(channel!=='events'){channel='events';resetAll()}
     quick=button.dataset.quick
     if(!quick)filters={}
     if(quick==='Government'||quick==='Company')delete filters.category
@@ -286,7 +373,7 @@ $('sort').onchange=()=>render()
 $('filters').onclick=filterPanel
 $('sources').onclick=sourcesPanel
 $('more').onclick=()=>{limit+=12;render(false)}
-$('saved').onclick=()=>{savedOnly=!savedOnly;resetAll();render();$('discover').scrollIntoView()}
+$('saved').onclick=()=>{channel='events';savedOnly=!savedOnly;resetAll();render();$('discover').scrollIntoView()}
 $('backTop').onclick=()=>window.scrollTo(0,0)
 document.querySelector('.close').onclick=()=>$('panel').close()
 $('panel').onclose=()=>{view=''}
@@ -297,6 +384,10 @@ $('panel').onclick=e=>{
   }
 }
 function placeholder(){
+  if(channel!=='events'){
+    $('term').placeholder=channel==='social'?'Search community posts…':'Search notices…'
+    return
+  }
   const width=$('term').clientWidth
   $('term').placeholder=width<210?'Search events or cities…':width<320?'Search events, skills, cities…':'Search hackathons, organizers, cities…'
 }
