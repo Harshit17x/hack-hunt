@@ -20,7 +20,7 @@ function store(key,value) {
 }
 const bookmarks = new Map(stored('hackhunt-saved',[]))
 const updateTotal = () => $('savedTotal').textContent=bookmarks.size
-let channel='events', boardFilter=''
+let channel='events', boardFilter='', sector=''
 let summary={}, events=[], status=[], savedOnly=false, limit=12, filters={}, quick='', loading=true, offline=false, view='', toastTimer
 const clock = new Intl.DateTimeFormat('en-IN',{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit',timeZone:'Asia/Kolkata'})
 const day = new Intl.DateTimeFormat('en-IN',{day:'numeric',month:'short',timeZone:'Asia/Kolkata'})
@@ -38,6 +38,8 @@ function prizeValue(prize=''){
   return (Number(value)||0)*({k:1e3,l:1e5,c:1e7}[unit?.toLowerCase()]||1)
 }
 const government=e=>!!e.governmentRole||e.category==='Government'
+const campus=e=>e.category==='College'&&/\b(?:Indian Institute of Technology|National Institute of Technology|IIT|NIT)\b/i.test(e.org)
+const sectorMatch=(e,key)=>key==='campus'?campus(e):key==='lead'?e.category==='Government':key==='partner'?!!e.governmentRole&&e.category!=='Government':government(e)
 const groupKey=()=>({'#government':'Government','#gujarat':'Gujarat'})[location.hash.toLowerCase()]||''
 const regionName=e=>[...new Set([e.city,e.region].filter(Boolean))].join(', ')
 const opening=e=>e.opens && Date.parse(e.opens)>Date.now()
@@ -47,7 +49,7 @@ function matching(){
   const found=candidates.filter(e=>{
     const searchable=[e.title,e.org,e.mode,e.category,e.platform,e.city,e.region,e.governmentRole,e.agency,e.eligibility,e.note,e.brief,e.steps,...(e.topics||[]),government(e)?'government govt':''].join(' ').toLowerCase()
     if (!tokens.every(t=>searchable.includes(t))) return false
-    if(quick==='Government' && !government(e))return false
+    if(quick==='Government' && !sectorMatch(e,sector))return false
     if(quick==='Gujarat' && e.region!=='Gujarat')return false
     if(quick && !['Government','Gujarat'].includes(quick) && e.mode!==quick && e.category!==quick)return false
     return selected().every(([key,value])=>{
@@ -181,6 +183,7 @@ function regionalInfo(list,feeds){
   const activeGroup=local||focus
   const reviewed=summary.archived||[]
   const historical=reviewed.filter(e=>{
+    if(quick==='Government'&&sector==='campus')return false
     if(savedOnly||(!activeGroup&&!query)||(!local&&!focus&&quick))return false
     if(local&&e.region!=='Gujarat')return false
     if(filters.region&&filters.region!==e.region)return false
@@ -197,6 +200,13 @@ function regionalInfo(list,feeds){
     ].filter(([n])=>n).map(([n,label])=>n+' '+label).join(' · ')
     const archive=historical.length?'<button id="showHistory">'+historical.length+' closed '+(historical.length===1?'call':'calls')+' '+icon('chevron-down')+'</button>':''
     board.innerHTML='<div class="collection-note"><span>'+esc(segments||'No current matches')+'</span>'+archive+'</div>'
+    if(quick==='Government'){
+      const current=events.filter(active)
+      const options=[['','All calls'],['lead','Government-led'],['partner','Partners & sponsors'],['campus','IIT & NIT events']]
+      board.innerHTML+='<div class="board-options" role="group" aria-label="Public sector collections">'+options.map(([key,name])=>
+        '<button data-sector="'+key+'" aria-pressed="'+(sector===key)+'">'+name+'<span>'+current.filter(e=>sectorMatch(e,key)).length+'</span></button>'
+      ).join('')+'</div>'+(sector==='campus'?'<p class="fine">Separate campus listings from IITs and NITs. Student clubs may organize these events.</p>':'')
+    }
     draw(board)
   }
   const history=$('history')
@@ -236,10 +246,10 @@ function render(reset=true,reveal=reset){
   regionalInfo(list,feeds)
   $('saved').setAttribute('aria-pressed',savedOnly)
   const regional=!savedOnly&&['Gujarat','Government'].includes(quick)
-  const open=savedOnly||regional?list:list.filter(advertised)
+  const open=regional&&$('sort').value==='soon'?[...list].sort((a,b)=>Number(advertised(b))-Number(advertised(a))):savedOnly||regional?list:list.filter(advertised)
   const undated=savedOnly||regional?[]:list.filter(event=>!advertised(event))
   const onlyUndated=undated.length&&!open.length
-  $('heading').textContent=savedOnly?'Saved hackathons':regional?quick+' hackathons':onlyUndated?'Check before applying':'Registration listed'
+  $('heading').textContent=savedOnly?'Saved hackathons':regional?(quick==='Government'&&sector==='campus'?'IIT & NIT events':quick+' hackathons'):onlyUndated?'Check before applying':'Registration listed'
   $('count').textContent=loading&&!list.length?'…':onlyUndated?undated.length:open.length
   $('more').hidden=limit>=list.length
   $('sortValue').textContent=$('sort').selectedOptions[0].text
@@ -268,7 +278,7 @@ function render(reset=true,reveal=reset){
   draw($('grid'))
 }
 function resetAll(){
-  filters={};quick='';$('term').value='';$('sort').value='soon'
+  filters={};quick='';sector='';$('term').value='';$('sort').value='soon'
 }
 function openPanel(type,title,html){
   view=type
@@ -294,6 +304,7 @@ function filterPanel(){
   $('preferences').onsubmit=ev=>{
     ev.preventDefault()
     filters=Object.fromEntries(new FormData(ev.currentTarget))
+    if(groupKey())history.replaceState(null,'','#events')
     quick=''
     $('panel').close()
     render()
@@ -404,6 +415,12 @@ async function load(force=false){
 }
 document.addEventListener('click',ev=>{
   const button=ev.target.closest('button')
+  if(button?.hasAttribute('data-sector')){
+    sector=button.dataset.sector
+    render()
+    all('[data-sector]').find(b=>b.dataset.sector===sector)?.focus({preventScroll:true})
+    return
+  }
   if(button?.id==='showHistory'){
     $('past').open=true
     $('past').scrollIntoView({block:'start'})
@@ -467,7 +484,7 @@ document.addEventListener('click',ev=>{
     render()
   }
   if(button?.id==='retry')load(true)
-  if(button?.id==='reset'){savedOnly=false;resetAll();render()}
+  if(button?.id==='reset'){savedOnly=false;resetAll();if(groupKey())history.replaceState(null,'','#events');render()}
 })
 $('search').onsubmit=ev=>{ev.preventDefault();render();$('discover').scrollIntoView()}
 $('term').oninput=()=>render()

@@ -164,7 +164,7 @@ test('Gujarat deep link includes sponsored future and campus listings and separa
   assert.ok(get('#past').open)
   assert.match(get('#history').textContent,/HackTheHurdle.*Closed 13 Dec 2026/)
   assert.ok(!get('#history [data-details]'))
-  assert.match(get('.card').textContent,/Opens /)
+  assert.match(get('[data-event=gujarat]').textContent,/Opens /)
   click('[data-details="gujarat"]')
   assert.match(get('#body').textContent,/GUJCOST/)
   assert.match(get('#body').textContent,/Pitch/)
@@ -180,4 +180,18 @@ test('Gujarat deep link includes sponsored future and campus listings and separa
   get('#term').value='hack the hurdle'
   get('#term').dispatchEvent(new window.Event('input'))
   assert.ok(get('#past').open)
+})
+
+test('events at public institutes have a distinct collection and do not inflate government counts',async t=>{
+  const {get,click}=await mount(t,{},{
+    events:[{...event,org:'IIT Kharagpur',category:'College'},{...event,id:'two',category:'Government',org:'MyGov'}]
+  })
+  click('#enter')
+  click('[data-quick=Government]')
+  assert.equal(get('#govTotal').textContent,'1')
+  assert.match(get('.card').textContent,/MyGov/)
+  click('[data-sector=campus]')
+  assert.match(get('.card').textContent,/IIT Kharagpur/)
+  click('[data-sector=lead]')
+  assert.match(get('.card').textContent,/MyGov/)
 })
