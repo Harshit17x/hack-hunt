@@ -1,0 +1,56 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {JSDOM} from 'jsdom'
+import {build} from 'esbuild'
+import {readFile} from 'node:fs/promises'
+import {coverage} from '../directory.js'
+import {sixHours} from '../links.js'
+
+const bundle=await build({entryPoints:['web/app.js'],write:false,bundle:true,format:'iife',loader:{'.css':'empty'}})
+const html=await readFile('web/index.html','utf8')
+const now=Date.now()
+const event={title:'Build India',org:'India Builders',city:'Pune',mode:'Hybrid',url:'https://apply.example.org/',platform:'Portal',
+  team:'2–4',category:'Company',deadline:new Date(now+86400000).toISOString(),id:'one',check:{state:'action',checked:now,reason:'Application action found'}}
+const events=[event,{...event,title:'State challenge',category:'Government',id:'two',team:'',alternate:{platform:'Forms',url:'https://forms.example.org/',check:{state:'signin',reason:'Sign-in required'}}}]
+async function mount(t){
+  const {window}=new JSDOM(html,{url:'http://localhost:4173',runScripts:'outside-only'})
+  t.after(()=>window.close())
+  window.matchMedia=()=>({matches:false})
+  window.ResizeObserver=class{observe(){}}
+  window.HTMLElement.prototype.scrollIntoView=()=>{}
+  window.HTMLDialogElement.prototype.showModal=function(){this.open=true}
+  window.HTMLDialogElement.prototype.close=function(){this.open=false;this.dispatchEvent(new window.Event('close'))}
+  window.fetch=async()=>({ok:true,json:async()=>({events,status:coverage({},[]),last:now,next:now+sixHours,refreshing:false,audit:{total:3,checked:3,counts:{signin:1,action:2}}})})
+  window.eval(bundle.outputFiles[0].text)
+  await new Promise(resolve=>setImmediate(resolve))
+  const get=selector=>window.document.querySelector(selector)
+  return {get,click:selector=>get(selector).click(),window}
+}
+test('card host and size, company and government filters, alternate sign-in and team ranges',async t=>{
+  const {get,click}=await mount(t)
+  assert.equal(get('#count').textContent,'2')
+  assert.match(get('.hosting').textContent,/Portal.*Team of 2–4/)
+  click('[data-quick="Company"]')
+  assert.equal(get('#count').textContent,'1')
+  assert.match(get('.card').textContent,/Build India/)
+  click('[data-quick="Government"]')
+  assert.match(get('.card').textContent,/Team size unlisted/)
+  click('[data-details]')
+  assert.match(get('#body').textContent,/Sign-in required/)
+  assert.equal(get('.link-check.limited a').hostname,'forms.example.org')
+  click('.close')
+  click('#filters')
+  get('[name=size]').value='3'
+  click('#preferences [type=submit]')
+  assert.match(get('.card').textContent,/Build India/)
+  assert.equal(get('#count').textContent,'1')
+})
+test('the source panel reports six-hour refresh and all planned sources with a CSV link',async t=>{
+  const {get,click}=await mount(t)
+  click('#sources')
+  assert.match(get('#body').textContent,/Every 6 hours/)
+  assert.match(get('#body').textContent,/36 planned sources · 4 extra/)
+  assert.match(get('#body').textContent,/3 of 3 registration links/)
+  assert.equal(get('.download').pathname,'/api/registration-links.csv')
+  assert.equal(get('#body').querySelectorAll('.source-row').length,40)
+})

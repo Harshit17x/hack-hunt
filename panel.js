@@ -26,6 +26,7 @@ export function panel(state,checks,now=Date.now()){
     const primary=checkFor(item,checks,now)
     const alt=item.alternate
     const row={...item,...checks[item.url]?.details,check:primary}
+    if(new URL(row.url).hostname==='form.jotform.com')row.platform='Jotform'
     row.team=formatTeam(row.team)
     if(alt)row.alternate={...alt,check:checkFor(alt,checks,now)}
     for(const entry of [row,row.alternate].filter(Boolean)){

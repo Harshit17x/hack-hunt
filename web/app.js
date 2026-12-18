@@ -1,9 +1,9 @@
 import '@fontsource/anton/latin.css'
 import './style.css'
-import {createIcons, Bookmark, ChevronDown, Globe, Search, ArrowRight, ArrowUpRight, ArrowUp, LayoutGrid,
+import {createIcons, Bookmark,Building2,Download,Monitor, ChevronDown, Globe, Search, ArrowRight, ArrowUpRight, ArrowUp, LayoutGrid,
   MapPin, Layers, Landmark, Pause, Play, ArrowDownUp, SlidersHorizontal, Trophy, Users, CalendarDays, X, RefreshCw, Check} from 'lucide'
 
-const icons = {Bookmark,ChevronDown,Globe,Search,ArrowRight,ArrowUpRight,ArrowUp,LayoutGrid,MapPin,Layers,
+const icons = {Bookmark,Building2,Download,Monitor,ChevronDown,Globe,Search,ArrowRight,ArrowUpRight,ArrowUp,LayoutGrid,MapPin,Layers,
   Landmark,Pause,Play,ArrowDownUp,SlidersHorizontal,Trophy,Users,CalendarDays,X,RefreshCw,Check}
 const draw = () => createIcons({icons})
 const $ = id => document.getElementById(id)
@@ -19,7 +19,7 @@ function store(key,value) {
 }
 const bookmarks = new Map(stored('hackhunt-saved',[]))
 const updateTotal = () => $('savedTotal').textContent=bookmarks.size
-let events=[], status=[], savedOnly=false, limit=12, filters={}, quick='', loading=true, offline=false, view='', toastTimer
+let summary={}, events=[], status=[], savedOnly=false, limit=12, filters={}, quick='', loading=true, offline=false, view='', toastTimer
 const clock = new Intl.DateTimeFormat('en-IN',{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit',timeZone:'Asia/Kolkata'})
 const day = new Intl.DateTimeFormat('en-IN',{day:'numeric',month:'short',timeZone:'Asia/Kolkata'})
 const full = n => clock.format(new Date(n))+' IST'
@@ -43,8 +43,12 @@ function matching(){
     if (!tokens.every(t=>searchable.includes(t))) return false
     if (quick && e.mode!==quick && e.category!==quick) return false
     return selected().every(([key,value])=>{
+      if (key==='deadlineOnly') return !!e.deadline
       if (key==='days') return e.deadline && Date.parse(e.deadline)-Date.now() <= Number(value)*86400000
-      if (key==='solo') return /^1(\D|$)|individual/i.test(e.team||'')
+      if (key==='size'){
+        const [min,max=min]=(e.team==='Solo'?'1':e.team||'').split('–').map(Number)
+        return Number(value)>=min && Number(value)<=max
+      }
       return e[key]===value || (key==='platform' && e.alternate?.platform===value)
     })
   })
@@ -71,11 +75,13 @@ function card(e) {
   const status=!active(e)?'Closed':e.unlisted?'Check availability':e.deadline?'Closes '+day.format(new Date(e.deadline)):'Check dates'
   const urgent=active(e) && Date.parse(e.deadline)-Date.now()<=86400000
   const field=(name,label,style='')=>'<span class="'+style+'">'+icon(name)+esc(label)+'</span>'
+  const size=e.team==='Solo'?'Solo':e.team?'Team of '+e.team:'Team size unlisted'
   const modeIcon={'Online':'globe','In-person':'map-pin','Hybrid':'layers'}[e.mode]||'calendar-days'
   return '<article class="card" data-event="'+esc(e.id)+'">'+
     '<div class="card-top">'+tile(e)+'<div><h3><button data-details="'+esc(e.id)+'">'+esc(e.title)+'</button></h3><p title="'+esc(e.org)+'">'+esc(e.org)+'</p></div>'+saveButton(e)+'</div>'+
-    '<div class="meta">'+field(modeIcon,e.mode)+(e.city?field(e.mode==='In-person'?'landmark':'map-pin',e.city):'')+
-    (e.prize?field('trophy',e.prize):'')+(e.team && !e.city?field('users',e.team):'')+'</div>'+
+    '<div class="hosting">'+field('monitor',e.platform)+field('users',size)+'</div>'+
+    '<div class="meta">'+field(modeIcon,e.mode,{'Online':'online','Hybrid':'hybrid','In-person':'onsite'}[e.mode])+(e.city?field(e.mode==='In-person'?'landmark':'map-pin',e.city):'')+
+    (e.prize?field('trophy',e.prize):'')+'</div>'+
     '<div class="card-bottom">'+field('calendar-days',status,urgent?'urgent':'')+'<span class="details">Details '+icon('arrow-up-right')+'</span></div></article>'
 }
 function render(reset=true){
@@ -89,7 +95,7 @@ function render(reset=true){
   $('more').hidden=limit>=list.length
   $('sortValue').textContent=$('sort').selectedOptions[0].text
   all('[data-quick]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.quick===quick && (!!quick||!selected().length)))
-  const tags=selected().map(([k,v])=>[k,k==='days'?'Within '+v+' days':k==='solo'?'Solo allowed':v])
+  const tags=selected().map(([k,v])=>[k,k==='deadlineOnly'?'Has registration date':k==='days'?'Within '+v+' days':k==='size'?(v==='1'?'Solo allowed':'Team of '+v):v])
   $('filterCount').hidden=!tags.length
   $('filterCount').textContent=tags.length
   if($('term').value.trim())tags.push(['search','“'+$('term').value.trim()+'”'])
@@ -101,7 +107,7 @@ function render(reset=true){
   }
   if (!list.length) {
     const empty=savedOnly&&!bookmarks.size
-    const issue=offline||status.some(s=>s.error)
+    const issue=offline||status.some(s=>s.kind==='Unavailable')
     const title=loading?'Checking the latest listings…':empty?'No saved hackathons yet':!events.length&&issue?'Couldn’t load listings':'No matches found'
     const hint=empty?'Tap the bookmark on an event to keep it on this device.':'Try a different keyword or clear your filters.'
     $('grid').innerHTML='<div class="empty"><h3>'+title+'</h3>'+(loading?'':!events.length&&issue?
@@ -115,6 +121,7 @@ function resetAll(){
 }
 function openPanel(type,title,html){
   view=type
+  $('panel').dataset.view=type
   $('dialogTitle').textContent=title
   $('body').innerHTML=html
   if (!$('panel').open) $('panel').showModal()
@@ -124,13 +131,13 @@ function openPanel(type,title,html){
 function filterPanel(){
   const options=key=>[...new Set(events.flatMap(x=>[x[key],x.alternate?.[key]]).filter(Boolean))].sort()
   const field=(key,title,values)=>'<label>'+title+'<select name="'+key+'"><option value="">Any</option>'+
-    values.map(v=>'<option value="'+esc(v)+'" '+(filters[key]===v?'selected':'')+'>'+esc(v)+(key==='days'?' days':'')+'</option>').join('')+'</select></label>'
+    values.map(v=>'<option value="'+esc(v)+'" '+(filters[key]===v?'selected':'')+'>'+esc(v)+(key==='days'?' days':key==='size'&&v==='1'?' (solo)':'')+'</option>').join('')+'</select></label>'
   const checkbox=(key,text,value)=>'<label class="check"><input type="checkbox" name="'+key+'" value="'+value+'" '+(filters[key]?'checked':'')+'>'+text+'</label>'
   openPanel('filters','Filter hackathons','<form id="preferences"><div class="fields">'+
     field('mode','Mode',options('mode'))+field('category','Organizer',options('category'))+
     field('city','City',options('city'))+field('days','Closing within',['3','7','14','30'])+
-    field('platform','Platform',options('platform'))+'</div><div class="checks">'+
-    checkbox('fee','Free entry','Free')+checkbox('solo','Solo allowed','Yes')+
+    field('platform','Platform',options('platform'))+field('size','My team size',['1','2','3','4','5','6','7','8','9','10'])+'</div><div class="checks">'+
+    checkbox('fee','Free entry','Free')+checkbox('deadlineOnly','Has registration date','Yes')+
     '</div><div class="actions"><button type="button" id="clearFilters">Reset</button><button type="submit" class="primary">Apply filters '+icon('check')+'</button></div></form>')
   $('preferences').onsubmit=ev=>{
     ev.preventDefault()
@@ -141,65 +148,96 @@ function filterPanel(){
   }
   $('clearFilters').onclick=()=>{filters={};quick='';$('panel').close();render()}
 }
-function details(e, extra=''){
-  const field=(label,value)=>'<div><dt>'+label+'</dt><dd>'+esc(value||'Check organizer page')+'</dd></div>'
+function linkCheck(entry){
+  const check=entry.check||{}
+  const name=new URL(entry.url).hostname.replace(/^www\./,'')
+  const label=check.reason||'No recent check'
+  const stamp=check.checked?' · '+full(check.checked):''
+  const uncertain=!['action','event','browser'].includes(check.state)
+  return '<div class="link-check'+(uncertain?' limited':'')+'">'+link(entry.url,entry.platform+' · '+name)+
+    '<small>'+esc(label+stamp)+'</small></div>'
+}
+function details(e){
+  const field=(label,value)=>'<div><dt>'+label+'</dt><dd>'+esc(value||'Not listed')+'</dd></div>'
   const ready=active(e)&&!e.unlisted&&e.deadline
-  const links = [e.source!==e.url&&link(e.source,e.platform==='NSM'?'Official notice':'Source'),e.official&&link(e.official,'Organizer'),
-    e.alternate&&link(e.alternate.url,e.alternate.platform)].filter(Boolean).join(' ')
+  const cutoff=!active(e)?'Closed':!e.deadline?'Confirm on site':e.dateOnly?day.format(new Date(e.deadline))+' · Time not listed':full(e.deadline)
+  const links=[e.source&&e.source!==e.url&&link(e.source,e.category==='Government'?'Official notice':'Source'),
+    e.official&&link(e.official,/\.pdf$/i.test(e.official)?'Timeline':'Organizer')].filter(Boolean).join(' ')
   openPanel('event-'+e.id,'Hackathon details','<div class="intro">'+tile(e)+'<div><h3>'+esc(e.title)+'</h3><p>'+esc(e.org)+'</p></div>'+saveButton(e)+'</div>'+
-    '<dl>'+field('Mode',[e.mode,e.city].filter(Boolean).join(' · '))+field('Platform',e.platform)+
-    field('Prize pool',e.prize)+field('Team size',e.team)+field('Entry fee',e.fee)+field('Apply by',!active(e)?'Closed':e.deadline?full(e.deadline):'Check dates')+
+    '<dl>'+field('Mode',[e.mode,e.city].filter(Boolean).join(' · '))+field('Hosted on',e.platform)+
+    field('Prize pool',e.prize)+field('Team size',e.team)+field('Entry fee',e.fee)+field('Apply by',cutoff)+
     field('Eligibility',e.eligibility)+'</dl>'+(e.note?'<p class="note">'+esc(e.note)+'</p>':'')+
-    '<p class="fine">'+esc(extra||'Confirm eligibility and dates on the organizer’s site.')+'</p><div class="actions"><div class="links">'+links+'</div>'+
-    link(e.url,ready?e.application||'Apply on '+e.platform:'View listing','primary')+'</div>')
+    '<h4>Registration '+(e.alternate?'links':'link')+'</h4>'+linkCheck(e)+(e.alternate?linkCheck(e.alternate):'')+
+    '<p class="fine">'+(e.unlisted?'No longer in the live feed. Check availability before applying.':e.reviewed?'Manually reviewed notice. Check the organizer’s page for changes.':'Confirm eligibility and dates on the organizer’s site.')+'</p>'+
+    '<div class="actions"><div class="links">'+links+'</div>'+link(e.url,ready?e.application||'Apply on '+e.platform:'View listing','primary')+'</div>')
 }
 function find(id){return events.find(e=>e.id===id)||bookmarks.get(id)}
-async function showEvent(id){
+function showEvent(id){
   const e=find(id)
-  if(!e)return
-  if(!events.includes(e))return details({...e,unlisted:true})
-  if(!e.url.startsWith('https://unstop.com/hackathons/'))return details(e)
-  details(e,'Checking the organizer’s page…')
-  try {
-    const response=await fetch('/api/details?id='+encodeURIComponent(id))
-    if(!response.ok)throw Error()
-    const data=await response.json()
-    Object.assign(e,data)
-    if(view==='event-'+id)details(e,Object.keys(data).length?'':'Additional details unavailable. Confirm the rules on Unstop.')
-    if(bookmarks.has(id)){bookmarks.set(id,e);store('hackhunt-saved',[...bookmarks])}
-    render(false)
-  }catch{if(view==='event-'+id)details(e,'Couldn’t update the details. Showing the latest listing.')}
+  if(e)details(events.includes(e)?e:{...e,unlisted:true})
+}
+function sourceRow(s){
+  const extra=(s.leads||[]).length?'<details class="leads"><summary>'+s.leads.length+
+    (s.kind==='Directory'?' directory links':' notices to review')+'</summary>'+s.leads.map(l=>link(l.url,l.name)).join('')+'</details>':''
+  const time=s.checked?'Checked '+full(s.checked):''
+  const description=[s.reason,time].filter(Boolean).join(' · ')
+  return '<div class="source-row"><div>'+link(s.url,s.name)+'<small>'+esc(description)+'</small>'+extra+'</div>'+
+    '<div class="source-kind"><b class="'+(s.kind==='Unavailable'||s.kind==='Manual'?'attention':'')+'">'+esc(s.kind)+'</b>'+
+    '<small>'+s.count+(s.count===1?' match':' matches')+'</small></div></div>'
 }
 function sourcesPanel(){
-  const rows=status.map(s=>'<div class="source-row"><div>'+link(s.url,s.name)+'<small>'+(s.success?'Checked '+full(s.success):'No successful check yet')+'</small></div><strong>'+ (s.error?'Unavailable':s.success?s.count:'…')+'</strong></div>').join('')
-  const linkedIn='https://www.google.com/search?q='+encodeURIComponent('site:linkedin.com/posts "hackathon" "India" "register"')+'&tbs=qdr:m'
-  openPanel('sources','Data sources','<p class="fine">India matches per source before merging duplicates. Includes listings from Brabble and official government notices.</p>'+rows+
-    '<div class="source-row"><div>'+link(linkedIn,'Search LinkedIn announcements')+'<small>Manual web search. LinkedIn posts aren’t imported.</small></div></div>'+
-    '<p class="fine">The panel checks for updates hourly while running. Government sources refresh every 6 hours and the calendar every 12 hours.</p>'+
+  const {audit,last,next}=summary
+  const groups=Object.groupBy(status,s=>s.category)
+  const planned=status.filter(s=>s.category!=='Additional')
+  const manual=planned.filter(s=>s.kind==='Manual').length
+  const failed=planned.filter(s=>s.kind==='Unavailable')
+  const rows=Object.entries(groups).map(([category,group])=>
+    '<details class="source-group"><summary>'+esc(category)+' <span>'+group.length+'</span>'+icon('chevron-down')+'</summary>'+group.map(sourceRow).join('')+'</details>').join('')
+  const checks=audit?Object.entries(audit.counts).map(([k,n])=>n+' '+({
+    event:'event pages',action:'application prompts or forms',browser:'browser checks',reached:'responses only',
+    signin:'sign-in required',blocked:'restricted',broken:'broken',closed:'closed',unknown:'inconclusive',pending:'pending'
+  }[k]||k)).join(' · '):''
+  const unavailable=failed.length?'<p class="fine">Unavailable · '+esc(failed.map(s=>s.name+' ('+s.reason+')').join(', '))+'</p>':''
+  const schedule=offline?'Local server unavailable':!last?'Waiting for the first update':(loading?'Updating…':'Last cycle · '+full(last))+'<br>Next refresh · '+full(next)
+  openPanel('sources','Sources & updates','<div class="schedule"><div>'+icon('refresh-cw')+'Every 6 hours</div><p>'+schedule+'</p></div>'+
+    (audit?'<h4>'+audit.checked+' of '+audit.total+' registration links checked</h4><p class="fine">'+esc(checks)+'</p>'+
+      '<p class="fine">Checks include alternate links. A page can load even after entries close. No applications are submitted.</p>'+
+      '<a class="download" download href="/api/registration-links.csv">'+icon('download')+'Download link report (CSV)</a>':'')+
+    '<h4>'+planned.length+' planned sources · '+(status.length-planned.length)+' extra</h4>'+
+    '<p class="fine">Feeds import listings. Monitors scan notices. Directories surface links. '+manual+' sources need manual review. Matches can overlap across sources.</p>'+unavailable+rows+
     '<div class="actions"><a href="https://brabble.ai" target="_blank" rel="noopener">Brabble.ai</a><button class="primary" id="refresh" '+(loading?'disabled':'')+'>'+icon('refresh-cw')+(loading?'Checking…':'Check for updates')+'</button></div>')
   $('refresh').onclick=()=>load(true)
 }
-let timer
+let timer,requesting=false
 async function load(force=false){
+  if(requesting)return
+  requesting=true
   clearTimeout(timer)
-  loading=true
-  if(view==='sources')sourcesPanel()
+  const wasLoading=loading, previous=events, wasOffline=offline
   try{
     const response=await fetch(force?'/api/refresh':'/api/events',{method:force?'POST':'GET'})
     if(!response.ok)throw Error()
-    const data=await response.json()
-    events=data.events;status=data.status;offline=false;loading=data.refreshing
+    summary=await response.json()
+    events=summary.events;status=summary.status;offline=false;loading=summary.refreshing
   }catch{offline=true;loading=false}
-  const errors=offline||status.some(s=>s.error)
+  requesting=false
+  const errors=offline||status.some(s=>s.kind==='Unavailable')
   $('sources').classList.toggle('warning',errors)
-  $('feedLabel').textContent=offline?'Offline':loading?'Checking':errors?'Partial feed':'Live feed'
-  $('notice').textContent=offline?'Local server unreachable. Showing results already loaded.':errors?'Some sources are unavailable. Check Live feed for details.':''
-  render(false)
-  if(view==='sources')sourcesPanel()
-  if(force&&!errors)notify('Up to date · '+events.length+' listings')
-  timer=setTimeout(load,loading?1600:60000)
+  $('sources').classList.toggle('syncing',loading)
+  $('feedLabel').textContent=offline?'Offline':loading?'Updating':'Sources'
+  $('notice').textContent=offline?'Local server unavailable. Showing previously loaded results.':summary.refreshError||''
+  const changed=wasLoading!==loading||wasOffline!==offline||JSON.stringify(previous)!==JSON.stringify(events)
+  if(changed)render(false)
+  if(force&&!offline&&!loading)notify('No further updates due')
+  if(view==='sources'&&(force||changed)){
+    const top=$('panel').scrollTop
+    const expanded=all('#body details').map(item=>item.open)
+    sourcesPanel()
+    all('#body details').forEach((item,i)=>item.open=!!expanded[i])
+    $('panel').scrollTop=top
+  }
+  timer=setTimeout(load,loading?6500:60000)
 }
-
 document.addEventListener('click',ev=>{
   const button=ev.target.closest('button')
   if(button?.dataset.save){
@@ -208,7 +246,7 @@ document.addEventListener('click',ev=>{
     if(bookmarks.has(id))bookmarks.delete(id)
     else bookmarks.set(id,e)
     store('hackhunt-saved',[...bookmarks])
-    if(view==='event-'+id)details(e)
+    if(view==='event-'+id)showEvent(id)
     render(false)
     notify(bookmarks.has(id)?'Saved on this device':'Removed from saved')
     return
@@ -218,7 +256,7 @@ document.addEventListener('click',ev=>{
   if(button?.hasAttribute('data-quick')){
     quick=button.dataset.quick
     if(!quick)filters={}
-    if(quick==='Government')delete filters.category
+    if(quick==='Government'||quick==='Company')delete filters.category
     else delete filters.mode
     render()
   }
