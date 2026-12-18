@@ -118,6 +118,11 @@ export function inspect({code,body='',final,method},original){
       return flag('action','Devfolio registration window active and Apply now enabled')
     return flag('unknown','Devfolio application window or button not confirmed')
   }
+  if(url.hostname==='hackindia.org'){
+    if(/Registration open/i.test(text) && hasButton('button',/^register now\s*→?$/i))
+      return flag('action','HackIndia shows registration open and an enabled Register now button')
+    return flag('unknown','No open HackIndia application control confirmed')
+  }
   if(url.hostname==='techgig.com'){
     if(/round 1\s*·\s*screening(?: round)? open/i.test(text)&&hasButton('button.cp-btn--primary',/^register now$/i))
       return flag('action','Round 1 screening open and Register Now enabled. Check the cutoff on TechGig.')

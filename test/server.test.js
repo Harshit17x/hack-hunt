@@ -10,7 +10,7 @@ test('local read API works without login and rejects unknown sources and files',
   await once(server,'listening')
   const get=(path,options)=>fetch('http://127.0.0.1:'+server.address().port+path,options)
   const {events,status,audit,last,next}=await (await get('/api/events')).json()
-  assert.ok(Array.isArray(events) && status.length===40)
+  assert.ok(Array.isArray(events) && status.length>=72 && status.some(s=>s.id==='hackindia'))
   assert.ok(audit.checked<=audit.total)
   if(last)assert.equal(next-last,21600000)
   const report=await get('/api/registration-links.csv')

@@ -6,7 +6,7 @@ import {collect,sources} from '../scraper.js'
 import {sixHours} from '../links.js'
 
 test('the original 36 register entries have individual coverage, including manual LinkedIn',()=>{
-  const rows = coverage({},[]).filter(item=>item.category!=='Additional')
+  const rows = coverage({},[]).filter(item=>item.planned)
   assert.equal(rows.length,36)
   assert.equal(new Set(rows.map(x=>x.name)).size,36)
   assert.equal(rows.find(x=>x.name==='LinkedIn').kind,'Manual')

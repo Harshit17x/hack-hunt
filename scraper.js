@@ -2,6 +2,7 @@ import {readFile, mkdir, rename, writeFile} from 'node:fs/promises'
 import {setTimeout as wait} from 'node:timers/promises'
 import {calendar, cards, govIndia, myGov, mission, hackClub, kerala, brabble, platformListing} from './collectors.js'
 import {assignCategory, newSources} from './directory.js'
+import {discovery,discoveryIds,discover} from './discovery.js'
 import {targets} from './endpoints.js'
 import {publicPage} from './access.js'
 import {publicMentions,socialMonitor} from './monitors.js'
@@ -19,7 +20,8 @@ export const sources = [
   ['ogd', 'Open Government Data India', 'https://event.data.gov.in/', govIndia],
   ['ksum', 'Kerala Startup Mission', 'https://startupmission.kerala.gov.in/api/public/events/latest', kerala],
   ['hc', 'Hack Club Hackathons', 'https://hackathons.hackclub.com/api/events/upcoming/', hackClub],
-  ...newSources
+  ...newSources,
+  ...discovery.map(({id,name,url})=>[id,name,url])
 ]
 const cache = '.cache/events.json'
 export async function readCache() {
@@ -44,6 +46,7 @@ export async function collect(previous, fetchText=download, now=Date.now(),force
   const pending=sources.entries()
   async function worker(){
    for(const [index,[id,name,url,parser]] of pending){
+    if(discoveryIds.has(id))continue
     const before = previous[id]
     if (!force && before && (fetchText!==download||before.mentions||before.kind==='Directory'||before.error) && (now - before.checked < 10*60_000 || (!before.error && now-before.success < sixHours)) && (!before.url || before.url===url)) {
       updated[id] = before
@@ -66,7 +69,9 @@ export async function collect(previous, fetchText=download, now=Date.now(),force
     }
    }
   }
-  await Promise.all(Array.from({length:6},worker))
+  const spider=fetchText===download?discover(previous,now,force):Object.fromEntries(Object.entries(previous).filter(([id])=>discoveryIds.has(id)))
+  const [extra]=await Promise.all([spider,...Array.from({length:6},worker)])
+  Object.assign(updated,extra)
   if(fetchText===download){
     const previousCheck=previous.linkedin
     if(!force&&previousCheck&&now-previousCheck.checked<sixHours&&!Object.values(updated).some(s=>s.checked===now&&!s.error))updated.linkedin=previousCheck
@@ -89,9 +94,20 @@ export function results(state, now=Date.now()) {
       const identity = [normalized(row.title),normalized(row.org),normalized(row.city),row.deadline || row.until].join('/')
       const edition = row.title.split(':')[0].trim()
       const editionKey = /\bedition\b/i.test(edition) && edition.length>20 ? normalized(edition)+row.deadline?.slice(0,10) : ''
-      const key = identities.get(route) || identities.get(identity) || identities.get(editionKey) || row.id
+      const titleKey=normalized(row.title)
+      const sameTitle=titleKey.length>=12 && discoveryIds.has(id) ? events.get(identities.get(titleKey)) : null
+      const sameEdition=sameTitle && (!row.deadline || !sameTitle.deadline || row.deadline.slice(0,10)===sameTitle.deadline.slice(0,10))
+      const key = identities.get(route) || identities.get(identity) || identities.get(editionKey) || (sameEdition && sameTitle.id) || row.id
       const existing = events.get(key)
-      if (existing && existing.platform !== row.platform && existing.url !== row.url) {
+      if(existing && discoveryIds.has(id)){
+        if(!existing.team && row.team)existing.team=row.team
+        if(!existing.alternate && existing.platform!==row.platform && !identities.has(route)){
+          existing.alternate={url:row.url,platform:row.platform}
+        }
+        if(!existing.deadline && row.deadline && identities.has(route)){
+          Object.assign(existing,{deadline:row.deadline,dateOnly:row.dateOnly})
+        }
+      } else if (existing && existing.platform !== row.platform && existing.url !== row.url) {
         existing.alternate = {url:row.url,platform:row.platform}
         existing.note = 'Listed on multiple platforms. Check the venue and deadline on both before applying.'
         if (row.city && !existing.city) Object.assign(existing,{mode:'Check rules',city:row.city})
@@ -99,6 +115,7 @@ export function results(state, now=Date.now()) {
         events.set(key,{...row,category:assignCategory(row),id:key,checked:snapshot.success})
       }
       if (editionKey) identities.set(editionKey,key)
+      identities.set(titleKey,key)
       identities.set(route,key)
       identities.set(identity,key)
     }
@@ -128,6 +145,6 @@ export async function scrape(force=false,retry=false,ids=[]) {
 }
 
 if (import.meta.main) {
-  const state = await scrape(false,process.argv.includes('--retry'),process.argv.slice(2).filter(id=>Object.hasOwn(targets,id)))
+  const state = await scrape(false,process.argv.includes('--retry'),process.argv.slice(2).filter(id=>Object.hasOwn(targets,id)||discoveryIds.has(id)))
   if (Object.values(state).every(s=>s.error)) process.exitCode=1
 }

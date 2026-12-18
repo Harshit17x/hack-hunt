@@ -2,6 +2,7 @@ import {readFileSync} from 'node:fs'
 import {monitor,fallbackNames} from './monitors.js'
 import {load} from 'cheerio'
 import {cards,safeLink} from './collectors.js'
+import {discovery} from './discovery.js'
 import {targets} from './endpoints.js'
 
 const ids='brabble unstop devpost devfolio hackerearth hack2skill mlh dorahacks ethglobal techgig hc linkedin mygov sih ogd bhashini isro pib union startupindia indiaai states gujarat rajasthan ksum tamil banks rbi infosys jpmorgan walmart flipkart hcl iitgn iitk iitd'.split(' ')
@@ -9,7 +10,7 @@ const rows=readFileSync(new URL('./sources.csv', import.meta.url),'utf8').trim()
 if (ids.length!==rows.length)throw Error('Update the source mapping for the register')
 export const register=rows.map((row,i)=>{
   const [category,name,reference]=row.split(',')
-  return {id:ids[i],name,category,reference}
+  return {id:ids[i],name,category,reference,planned:true}
 })
 const names=Object.fromEntries(register.map(s=>[s.id,s.name]))
 const extras={...fallbackNames,mp:'Madhya Pradesh Urban Growth Conclave',hartford:'The Hartford India · T-Hub',ownly:'A&T Ownlython',prp:'PRPCEM',nirman:'UPDESCO · Bhasha Nirman',mybharat:'MY Bharat',nsm:'National Supercomputing Mission'}
@@ -141,7 +142,7 @@ const brands={infosys:/infosys|hackwithinfy/i,jpmorgan:/jp\s?morgan|code for goo
   isro:/\bisro\b|bharatiya antariksh/i,banks:/bank of baroda|public sector bank/i,sih:/smart india hackathon/i,indiaai:/indiaai mission/i,
   iitk:/iit kanpur|iit\),? kanpur/i,iitd:/iit delhi|iit\),? delhi/i,iitgn:/iit gandhinagar|iit\),? gandhinagar/i}
 export function coverage(state,events){
-  return [...register,...['nsm','mp','hartford','mybharat'].map(id=>({id,name:extras[id],category:'Additional'}))].map(item=>{
+  return [...register,...['nsm','mp','hartford','mybharat'].map(id=>({id,name:extras[id],category:'Additional'})),...discovery].map(item=>{
     const {id}=item
     const keys=aliases[id]||[id]
     const records=keys.map(key=>state[key]).filter(Boolean)
@@ -159,7 +160,7 @@ export function coverage(state,events){
     const kind=fallback?'Fallback':manual?'Manual':main.error?'Unavailable':main.kind||(!records.length?'Pending':id==='unstop'?'Feed + pages':'Feed')
     const reason=fallback?'Official source unavailable ('+primary.reason+'). '+alternates.length+' fallback pages checked.':manual?'Search public announcements manually':main.reason||''
     const url=id==='linkedin'?'https://www.google.com/search?q=site%3Alinkedin.com%2Fposts+hackathon+India+register&tbs=qdr:m':
-      (feedPlatforms.includes(id)||id==='unstop'||id==='ksum'||id==='hc')?item.reference:targets[id]||main.url||item.reference
+      (feedPlatforms.includes(id)||id==='unstop'||id==='ksum'||id==='hc')?item.reference:targets[id]||item.url||main.url||item.reference
     return {...item,url,kind,reason,count:total,fallbacks:alternates.map(a=>a.url),checked:main.checked,success:main.success,excluded:main.excluded||[],history:primary.error?reviewedHistory[id]:undefined,leads:[...new Map([...(primary.leads||[]),...alternates.flatMap(a=>a.leads||[])].map(l=>[l.url,l])).values()]}
   })
 }

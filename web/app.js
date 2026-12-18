@@ -197,9 +197,9 @@ function sourceRow(s){
 function sourcesPanel(){
   const {audit,last,next}=summary
   const groups=Object.groupBy(status,s=>s.category)
-  const planned=status.filter(s=>s.category!=='Additional')
-  const indirect=planned.filter(s=>['Fallback','Indirect','Manual'].includes(s.kind)).length
-  const failed=planned.filter(s=>s.kind==='Unavailable')
+  const planned=status.filter(s=>s.planned)
+  const indirect=status.filter(s=>['Fallback','Indirect','Manual'].includes(s.kind)).length
+  const failed=status.filter(s=>s.kind==='Unavailable')
   const rows=Object.entries(groups).map(([category,group])=>
     '<details class="source-group"><summary>'+esc(category)+' <span>'+group.length+'</span>'+icon('chevron-down')+'</summary>'+group.map(sourceRow).join('')+'</details>').join('')
   const checks=audit?Object.entries(audit.counts).map(([k,n])=>n+' '+({

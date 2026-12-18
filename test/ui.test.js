@@ -53,10 +53,10 @@ test('the source panel reports six-hour refresh and all planned sources with a C
   const {get,click}=await mount(t)
   click('#sources')
   assert.match(get('#body').textContent,/Every 6 hours/)
-  assert.match(get('#body').textContent,/36 planned sources · 4 extra/)
+  assert.match(get('#body').textContent,new RegExp('36 planned sources · '+(coverage({},[]).length-36)+' extra'))
   assert.match(get('#body').textContent,/3 of 3 registration links/)
   assert.equal(get('.download').pathname,'/api/registration-links.csv')
-  assert.equal(get('#body').querySelectorAll('.source-row').length,40)
+  assert.equal(get('#body').querySelectorAll('.source-row').length,coverage({},[]).length)
 })
 
 test('theme and motion preferences persist and saving animates the bookmark',async t=>{
