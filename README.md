@@ -1,6 +1,6 @@
 # HackHunt India
 
-[Open HackHunt](http://127.0.0.1:4173/) and click anywhere on the animated pixel city or press Enter. No account is required. Share a direct link to [Government](http://127.0.0.1:4173/#government), [Gujarat](http://127.0.0.1:4173/#gujarat) or [all listings](http://127.0.0.1:4173/#events) to skip the start screen.
+[Open HackHunt](http://127.0.0.1:4173/) to search Indian hackathons immediately. No account is required. Share a direct link to [Government](http://127.0.0.1:4173/#government), [Gujarat](http://127.0.0.1:4173/#gujarat) or [all listings](http://127.0.0.1:4173/#events).
 
 **Government** separates agency-led events from partnerships and sponsorships. Its **IIT & NIT events** tab shows public campus listings separately. **Gujarat** includes both state programmes and local campus events. Check **Closed calls** for previous deadlines, including Gujarat STBI’s HackTheHurdle and SSIP’s Seva First. These records have links to the notices and no application button.
 

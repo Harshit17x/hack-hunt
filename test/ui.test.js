@@ -138,16 +138,17 @@ test('noticeboard excludes directory indexes and links government events to thei
   assert.ok(get('#board').hidden)
 })
 
-test('one start action reveals the app and releases keyboard focus',async t=>{
-  const {get,click,window}=await mount(t)
-  assert.equal(window.document.activeElement,get('#enter'))
-  assert.ok(get('#app').inert)
-  assert.equal(get('.pixel-name').querySelectorAll('path').length,8)
-  click('#enter')
-  assert.ok(get('#enter').hidden)
-  assert.equal(get('#app').inert,false)
-  assert.equal(window.document.activeElement,get('#app'))
-  assert.ok(get('.card'))
+test('search and listings are usable immediately on the home page',async t=>{
+  const {get,window}=await mount(t)
+  assert.equal(get('#enter'),null)
+  const search=get('#term')
+  assert.equal(search.closest('[inert],[hidden]'),null)
+  search.focus()
+  assert.equal(window.document.activeElement,search)
+  search.value='State challenge'
+  search.dispatchEvent(new window.Event('input'))
+  assert.match(get('.card').textContent,/State challenge/)
+  assert.equal(get('#grid').querySelectorAll('.card').length,1)
 })
 
 test('Gujarat deep link includes sponsored future and campus listings and separates closed state calls',async t=>{
@@ -157,7 +158,6 @@ test('Gujarat deep link includes sponsored future and campus listings and separa
   const {get,click,window}=await mount(t,{},{
     events:[incoming,{...event,category:'College',title:'Surat College',region:'Gujarat',city:'Surat'},event],archived
   },'#gujarat')
-  assert.ok(get('#enter').hidden)
   assert.equal(get('#heading').textContent,'Gujarat hackathons')
   assert.equal(get('#count').textContent,'2')
   assert.equal(get('#govTotal').textContent,'1')
@@ -190,7 +190,6 @@ test('events at public institutes have a distinct collection and do not inflate 
   const {get,click}=await mount(t,{},{
     events:[{...event,org:'IIT Kharagpur',category:'College'},{...event,id:'two',category:'Government',org:'MyGov'}]
   })
-  click('#enter')
   click('[data-quick=Government]')
   assert.equal(get('#govTotal').textContent,'1')
   assert.match(get('.card').textContent,/MyGov/)

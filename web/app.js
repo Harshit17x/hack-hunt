@@ -1,6 +1,5 @@
 import '@fontsource/anton/latin.css'
 import './style.css'
-import {startScreen} from './start.js'
 import {createIcons, Bookmark,Megaphone,MessagesSquare,Building2,Download,Monitor,Sun,Moon, ChevronDown, Globe, Search, ArrowRight, ArrowUpRight, ArrowUp, LayoutGrid,
   MapPin, Layers, Landmark, Pause, Play, ArrowDownUp, SlidersHorizontal, Trophy, Users, CalendarDays, X, RefreshCw, Check} from 'lucide'
 
@@ -555,14 +554,12 @@ for(const [x,y] of [[58,19],[79,9],[52,67],[90,39],[64,31],[84,69],[96,18]]){
 $('motion').onclick=()=>{paused=!paused;store('hackhunt-paused',paused);motion()}
 function regionalRoute(){
   channel='events';savedOnly=false;resetAll();quick=groupKey()
-  if(quick&&!$('enter').hidden)$('enter').click()
   render()
   if(quick)$('discover').scrollIntoView()
 }
 window.addEventListener('hashchange',regionalRoute)
 motion()
 quick=groupKey()
-startScreen(paused)
 render()
 if(quick)$('discover').scrollIntoView()
 load()

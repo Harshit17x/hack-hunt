@@ -433,29 +433,6 @@ body:has(.syncing) .cycle svg{animation:checking 1.5s linear infinite}
 @media(max-width:1080px){.gov-directory{grid-template-columns:repeat(2,minmax(0,1fr))}.gov-directory>div:first-child{grid-column:1/-1}}
 @media(max-width:680px){.gov-directory{grid-template-columns:minmax(0,1fr);padding:18px}}
 
-/* Start screen */
-.at-start{overflow:hidden}
-#app:focus{outline:0}
-#enter{position:fixed;inset:0;width:100%;height:100%;z-index:20;display:block;overflow:hidden;text-align:center;background:linear-gradient(#0f183b,#5152a6,#ce72b5,#141e43);color:#fff;cursor:pointer;border-radius:0;isolation:isolate;touch-action:manipulation}
-#enter:focus{outline:0}
-#enter canvas{position:absolute;width:100%;height:100%;inset:0;image-rendering:pixelated;z-index:-1}
-#enter:after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(transparent 0 3px,#080e260f 3px 4px)}
-.launch{position:absolute;top:36%;left:50%;transform:translate(-50%,-50%);display:flex;align-items:center;flex-direction:column;gap:clamp(18px,3.4vh,38px);width:min(82vw,93vh,1030px)}
-.pixel-tag,.launch-hint,.start-key{font-family:ui-monospace,Menlo,Consolas,monospace}
-.pixel-tag{font-size:clamp(11px,1.75vh,19px);display:flex;align-items:center;gap:13px;letter-spacing:.24em;font-weight:800;color:#ecf6ff;text-shadow:2px 2px #162050}
-.pixel-name{color:#fffde5;display:block;width:100%;filter:drop-shadow(0 5px #303384) drop-shadow(0 5px #090e2b) drop-shadow(4px 0 #090e2b) drop-shadow(-4px 0 #090e2b) drop-shadow(0 -4px #090e2b)}
-.pixel-name svg{display:block;width:100%;height:auto}
-.start-key{position:relative;display:inline-flex;align-items:center;gap:.8em;background:#60ffe1;color:#091637;padding:.8em 1.2em;line-height:1;letter-spacing:.12em;font-size:clamp(16px,2.4vh,28px);font-weight:1000;margin-top:clamp(12px,2.6vh,32px);box-shadow:inset 0 .19em #c7fff6,inset 0 -.22em #23c1be,0 .28em #111733,.26em 0 #111733,-.26em 0 #111733,0 -.26em #111733,0 .54em #111733;transition:translate .18s}
-.play-pixel{height:.96em;width:.82em;background:currentColor;clip-path:polygon(0 0,33% 0,33% 17%,66% 17%,66% 33%,100% 33%,100% 67%,66% 67%,66% 83%,33% 83%,33% 100%,0 100%);animation:ready 1s steps(2) infinite}
-@keyframes ready{50%{translate:4px 0}}
-#enter:hover .start-key{translate:0 -3px;background:#a1fff1}
-#enter:active .start-key{translate:0 4px}
-#enter:focus-visible .start-key{outline:2px dashed #efffff;outline-offset:.76em}
-.launch-hint{font-size:clamp(12px,1.6vh,16px);position:absolute;bottom:2.15%;left:0;right:0;letter-spacing:.045em;color:#bccefc}
-@media(max-aspect-ratio:4/5){.launch{width:85vw;top:38%}.pixel-name{filter:drop-shadow(0 3px #303384) drop-shadow(0 3px #090e2b) drop-shadow(2px 0 #090e2b) drop-shadow(-2px 0 #090e2b) drop-shadow(0 -2px #090e2b)}.start-key{font-size:17px}.pixel-tag{font-size:12px}}
-@media(max-height:540px){.launch{gap:3.2vh;top:34%}.start-key{margin-top:2vh;font-size:clamp(12px,3.5vh,16px)}.launch-hint{font-size:10px}.pixel-tag{font-size:10px}}
-@media(prefers-reduced-motion:reduce){.play-pixel{animation:none}}
-
 header .brand em,.night header .brand em{background:none;color:#67ffe3}
 .night .hero h1 em{text-shadow:none}
 @media(max-width:760px){.night .art:after{background:linear-gradient(98deg,#0b152c 11%,#161f46 36%,#172a5cbb 48%,transparent 70%)}}
