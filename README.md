@@ -1,8 +1,12 @@
 # HackHunt India
 
-[Open HackHunt](http://127.0.0.1:4173/) to search Indian hackathons without an account. Choose **Company** or **Government**, or combine organizer, mode, city, deadline, fee, platform, registration status and team size under **Filters**. A team of three matches both fixed teams of three and ranges that include three. Select one for solo entry. Missing sizes stay out of size-filtered results.
+[Open HackHunt](http://127.0.0.1:4173/) and click anywhere on the animated pixel city or press Enter. No account is required. Share a direct link to [Government](http://127.0.0.1:4173/#government), [Gujarat](http://127.0.0.1:4173/#gujarat) or [all listings](http://127.0.0.1:4173/#events) to skip the start screen.
 
-Cards show the organizer, registration platform, published team size, mode and available prize and deadline details. Open a card to see eligibility, the host domain, recent check results, official notices and any additional registration steps. Confirm dates and eligibility with the organizer before you apply. The app never signs you in to a third party or submits an application.
+**Government** separates agency-led events from partnerships and sponsorships. Its **IIT & NIT events** tab shows public campus listings separately. **Gujarat** includes both state programmes and local campus events. Check **Closed calls** for previous deadlines, including Gujarat STBI’s HackTheHurdle and SSIP’s Seva First. These records have links to the notices and no application button.
+
+Use **Filters** to combine organizer, mode, region, city, deadline, fee, platform, registration status and team size. A team of three matches both fixed teams of three and ranges that include three. Select one for solo entry. Missing sizes stay out of size-filtered results.
+
+Cards show the organizer, registration platform, published team size, mode and available prize and deadline details. Open a card to see eligibility, the host domain, venue, entry instructions, round dates when published, recent check results, official notices and any additional registration steps. Confirm dates and eligibility with the organizer before you apply. The app never signs you in to a third party or submits an application.
 
 Open **Notices** to browse public calls, campus announcements and links from directories. The government directory has separate menus for state and UT portals and central agencies. **Community** separates public discussions from registration evidence. Use the network filters there or search across posts by keyword. A matched post links to the corresponding event details.
 
@@ -27,7 +31,7 @@ Bookmarks, theme and motion preferences use local browser storage. Use the moon 
 
 ## Coverage
 
-The [original register](sources.csv) contains 36 planned sources. **Sources** shows the collection method and current status for each one, plus 39 additional sources. A source can be a programme, directory, social channel or alternative listing page. Several rely on the same underlying hosts. Counts can overlap when several sites mention the same event.
+The [original register](sources.csv) contains 36 planned sources. **Sources** shows the collection method and current status for each one, plus 43 additional sources. A source can be a programme, directory, social channel or alternative listing page. Several rely on the same underlying hosts. Counts can overlap when several sites mention the same event.
 
 | Method | Coverage |
 | --- | --- |
@@ -36,7 +40,7 @@ The [original register](sources.csv) contains 36 planned sources. **Sources** sh
 | Monitors | Public pages from agencies, companies, public institutions and IITs are scanned for relevant announcements. A matching link may appear as a notice to review. A dated application call must meet additional criteria before it becomes an event card. |
 | JavaScript directories | [Hack2skill](https://hack2skill.com/hackathons-listing) and [BHASHINI](https://bhashini.gov.in/hackathon) supply public event links. The collector checks up to 12 distinct detail pages per directory per cycle. [Rajasthan iStart](https://istart.rajasthan.gov.in/events) loads its public event list using its own page request. The app checks recent notices for future hackathons. These checks cover the initial displayed results and can miss additional pages. |
 | Fallback monitors | [Unstop’s HackWithInfy guide](https://unstop.com/blog/hackwithinfy/amp) and [Talentd](https://www.talentd.in/articles/hackwithinfy) track the Infosys programme. [Just Ahmedabad’s article index](https://www.justahmedabad.com/sitemap.xml) and [regional reporting](https://www.justahmedabad.com/section/city/gujarat-incubator-closes-extended-applications-for-statewide-innovation-challenge) track Gujarat STBI. News, forecasts and historical closure reports can produce leads only. The official sources are retried independently. |
-| Scrapy | The [Scrapy registry](scrapy-sources.json) covers 21 government portals, two campus pages, nine listing sites and [AID Nagpur’s Junction](https://junction2027.aidnagpur.in/). The latter was found through [a public organizer post](https://www.reddit.com/r/nagpur/comments/1y67hf7/vidarbhas_first_metro_hackathon/) and checked against [Polyground](https://polyground.app/events/junction2027). The collector uses HTTPS, robots.txt and per-host delays. It follows a limited number of same-host detail links, up to 10–32 per directory, and checks other pages for notices. A notice or event start date alone cannot establish a registration deadline. |
+| Scrapy | The [Scrapy registry](scrapy-sources.json) covers 22 government portals including [SSIP Gujarat](https://www.ssipgujarat.in/hackathon.php), three campus pages, nine listing sites and three programmes. These include [Lokmanya TechFest via Internshala](https://internshala.com/competitions/lokmanya-techfest-2027-hackathon/), [Tamil Nadu Police via Eventopia](https://eventopia.in/event/tn-police-hackathon-2026-2027-01-29-r04) and [AID Nagpur’s Junction](https://junction2027.aidnagpur.in/). Junction was found through [a public organizer post](https://www.reddit.com/r/nagpur/comments/1y67hf7/vidarbhas_first_metro_hackathon/) and checked against [Polyground](https://polyground.app/events/junction2027). The collector uses HTTPS, robots.txt and per-host delays. It follows a limited number of same-host detail links, up to 10–32 per directory, and checks other pages for notices. A notice or event start date alone cannot establish a registration deadline. |
 | Community | Partner links and expiring, manually reviewed references are available without credentials. The original LinkedIn register entry and the added Reddit and X channels can also use optional search providers. Social results remain leads until the organizer has been independently checked. |
 | Additional | [National Supercomputing Mission](https://nsmindia.in/human-resource-development/nsm-ai-for-science-hackathon-2027/), [Madhya Pradesh Urban Growth Conclave](https://ugconclave.mp.gov.in/hackathon/hackathon-inauguration.html), [The Hartford India and T-Hub](https://www.t-hub.co/hartford-hackathon) and [MY Bharat](https://mybharat.gov.in/pages/hack-for-social-cause) cover specific programmes or notices. |
 
@@ -52,6 +56,7 @@ Use **Filters → Registration status** to distinguish the evidence for each eve
 
 | Status | Evidence |
 | --- | --- |
+| Opens later | The organizer has announced a future registration window. Check back on the opening date. |
 | Form visible | Public form with an active first step. Later screens, payment and final acceptance remain untested. |
 | Apply button visible | The event page shows an enabled application control. Devfolio uses published start and end times. TechGig must show an open first-round screening. |
 | Registration listed | The platform advertises entry. On HackIndia the page can list registration while its interactive button still needs browser confirmation. For Unstop, the Register link must match the event ID and have a future registration deadline. Automatic checks stop before the restricted registration route. |
@@ -59,7 +64,7 @@ Use **Filters → Registration status** to distinguish the evidence for each eve
 | Check manually | Includes restrictions, requests that failed, stale checks and [Devpost](https://info.devpost.com/legal/terms-of-service-1) header-only checks. A blocked request may have no HTTP status. |
 | Broken application step or conflicting dates | A usable landing page can still lead to a missing event or disagree with its form. Check with the organizer. |
 
-The report retains inactive destinations from current candidate listings. Closed directory calls are listed separately under **Sources**. Neither form submission nor payment is attempted. An event-level warning takes precedence over an active-looking button on one of its pages.
+The report retains inactive destinations from current candidate listings. Closed directory calls appear under **Sources**. Selected government archives are also available under **Closed calls**. Neither form submission nor payment is attempted. An event-level warning takes precedence over an active-looking button on one of its pages.
 
 ## Optional social search
 

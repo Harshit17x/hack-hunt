@@ -15,3 +15,7 @@ Use case: illustration-story. Create a SQUARE 1:1 sprite sheet, exact 3 by 3 gri
 Top row left to right: retro chunky 90s computer and keyboard with smiling face on screen on lavender purple background; a space rocket launching diagonally on sunny golden yellow; a cyberpunk mecha robot head on a mint turquoise background.
 Middle row left to right: a brain with circuit connections on pastel pink; a planet with orbit rings and stars on sky blue; a game controller on warm tangerine.
 Bottom row left to right: an atom with whirling electrons on a pale cyan background; a lightning bolt with explosive energy on yellow-green; a cute ninja cat with intense eyes on peach red. All 9 icons must be centered at 1/6 3/6 5/6 along both axes, no framing.
+
+## Pixel start screen
+
+[The city scene](web/city.js) is an original low-resolution canvas drawing. It animates a train, lights and shooting stars behind a rooftop coder. [The start screen](web/start.js) draws the title from pixel glyphs, handles keyboard and pointer entry and skips motion for visitors who prefer reduced motion.
