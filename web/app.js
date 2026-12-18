@@ -5,7 +5,7 @@ import {createIcons, Bookmark,Building2,Download,Monitor,Sun,Moon, ChevronDown, 
 
 const icons = {Bookmark,Building2,Download,Monitor,Sun,Moon,ChevronDown,Globe,Search,ArrowRight,ArrowUpRight,ArrowUp,LayoutGrid,MapPin,Layers,
   Landmark,Pause,Play,ArrowDownUp,SlidersHorizontal,Trophy,Users,CalendarDays,X,RefreshCw,Check}
-const draw = () => createIcons({icons})
+const draw = (root=document) => createIcons({icons,root})
 const $ = id => document.getElementById(id)
 const all = selector => [...document.querySelectorAll(selector)]
 const esc = str => String(str ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
@@ -117,7 +117,8 @@ function render(reset=true,reveal=reset){
       '<button class="ink-btn" id="retry">Retry</button>':'<p>'+hint+'</p><button class="ink-btn" id="reset">Explore all hackathons</button>')+'</div>'
   }
   updateTotal()
-  draw()
+  draw($('active'))
+  draw($('grid'))
 }
 function resetAll(){
   filters={};quick='';$('term').value='';$('sort').value='soon'
@@ -129,7 +130,7 @@ function openPanel(type,title,html){
   $('body').innerHTML=html
   if (!$('panel').open) $('panel').showModal()
   $('panel').scrollTop=0
-  draw()
+  draw($('body'))
 }
 function filterPanel(){
   const options=key=>[...new Set(events.flatMap(x=>[x[key],x.alternate?.[key]]).filter(Boolean))].sort()
@@ -302,9 +303,10 @@ function theme(){
   $('theme').innerHTML=icon(night?'sun':'moon')
   $('theme').title=night?'Switch to day theme':'Switch to night theme'
   $('theme').setAttribute('aria-label',$('theme').title)
-  draw()
+  draw($('theme'))
 }
 $('theme').onclick=()=>{night=!night;store('hackhunt-night',night);theme()}
+draw()
 theme()
 let paused=stored('hackhunt-paused',matchMedia('(prefers-reduced-motion: reduce)').matches)
 function motion(){
@@ -313,7 +315,7 @@ function motion(){
   $('motion').innerHTML=icon(paused?'play':'pause')
   $('motion').title=paused?'Play animation':'Pause animation'
   $('motion').setAttribute('aria-label',$('motion').title)
-  draw()
+  draw($('motion'))
 }
 for(let i=0;i<24;i++){
   const mote=document.createElement('span')
