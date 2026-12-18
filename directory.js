@@ -1,4 +1,5 @@
 import {readFileSync} from 'node:fs'
+import {monitor,fallbackNames} from './monitors.js'
 import {load} from 'cheerio'
 import {cards,safeLink} from './collectors.js'
 import {targets} from './endpoints.js'
@@ -11,7 +12,7 @@ export const register=rows.map((row,i)=>{
   return {id:ids[i],name,category,reference}
 })
 const names=Object.fromEntries(register.map(s=>[s.id,s.name]))
-const extras={mp:'Madhya Pradesh Urban Growth Conclave',hartford:'The Hartford India · T-Hub',ownly:'A&T Ownlython',prp:'PRPCEM',nirman:'UPDESCO · Bhasha Nirman',mybharat:'MY Bharat',nsm:'National Supercomputing Mission'}
+const extras={...fallbackNames,mp:'Madhya Pradesh Urban Growth Conclave',hartford:'The Hartford India · T-Hub',ownly:'A&T Ownlython',prp:'PRPCEM',nirman:'UPDESCO · Bhasha Nirman',mybharat:'MY Bharat',nsm:'National Supercomputing Mission'}
 const feedPlatforms=['devpost','devfolio','hackerearth','mlh','dorahacks','ethglobal']
 const sourceName=id=>names[id]||extras[id]
 const clean=value=>String(value||'').replace(/\s+/g,' ').trim()
@@ -64,6 +65,7 @@ export function techGig(html,url){
 }
 
 export function directoryPage(id,html,url,now=Date.now()){
+  if(fallbackNames[id])return monitor(id,html,url)
   const $=load(html)
   if(feedPlatforms.includes(id)){
     if(/nothing open here today/i.test($('body').text()))return {rows:[],kind:'Feed'}
@@ -127,7 +129,7 @@ export function directoryPage(id,html,url,now=Date.now()){
 }
 
 export const newSources=Object.entries(targets).map(([id,url])=>[id,sourceName(id),url,(html,source)=>directoryPage(id,html,source)])
-const aliases={brabble:['latest','online','offline','calendar'],unstop:['latest','online','offline','calendar'],hack2skill:['hack2skill','ownly','prp'],bhashini:['bhashini','nirman']}
+const aliases={infosys:['infosys','infyUnstop','infyTalent'],gujarat:['gujarat','savliNews','savliReport'],brabble:['latest','online','offline','calendar'],unstop:['latest','online','offline','calendar'],hack2skill:['hack2skill','ownly','prp'],bhashini:['bhashini','nirman']}
 // Historical evidence only. Never use a previous edition as a live registration.
 const reviewedHistory={
   gujarat:'Reviewed 18 Dec 2026 · Hack The Hurdle had an extended cutoff of 13 Dec 2026.',
@@ -141,18 +143,21 @@ export function coverage(state,events){
     const {id}=item
     const keys=aliases[id]||[id]
     const records=keys.map(key=>state[key]).filter(Boolean)
-    const main=records[0]||{}
+    const primary=state[keys[0]]||{}
+    const alternates=keys.slice(1).filter(key=>fallbackNames[key]&&state[key]?.success&&!state[key].error).map(key=>state[key])
+    const fallback=primary.error&&alternates.length>0
+    const main=fallback?alternates[0]:primary
     const candidates=new Set(records.flatMap(rec=>rec.rows.map(e=>e.url)))
     const total=events.filter(e=>{
       const hosts=[e.platform,e.alternate?.platform].map(s=>s?.toLowerCase())
       if(id==='unstop')return hosts.includes('unstop')
       return candidates.has(e.url)||candidates.has(e.alternate?.url)||hosts.includes(id)||brands[id]?.test(e.title+' '+e.org)
     }).length
-    const manual=id==='linkedin'
-    const kind=manual?'Manual':main.error?'Unavailable':main.kind||(!records.length?'Pending':id==='unstop'?'Feed + pages':'Feed')
-    const reason=manual?'Search public announcements manually':main.reason||''
-    const url=manual?'https://www.google.com/search?q=site%3Alinkedin.com%2Fposts+hackathon+India+register&tbs=qdr:m':
+    const manual=id==='linkedin'&&!main.success
+    const kind=fallback?'Fallback':manual?'Manual':main.error?'Unavailable':main.kind||(!records.length?'Pending':id==='unstop'?'Feed + pages':'Feed')
+    const reason=fallback?'Official source unavailable ('+primary.reason+'). '+alternates.length+' fallback pages checked.':manual?'Search public announcements manually':main.reason||''
+    const url=id==='linkedin'?'https://www.google.com/search?q=site%3Alinkedin.com%2Fposts+hackathon+India+register&tbs=qdr:m':
       (feedPlatforms.includes(id)||id==='unstop'||id==='ksum'||id==='hc')?item.reference:targets[id]||main.url||item.reference
-    return {...item,url,kind,reason,count:total,checked:main.checked,success:main.success,excluded:main.excluded||[],history:main.error?reviewedHistory[id]:undefined,leads:main.leads||[]}
+    return {...item,url,kind,reason,count:total,fallbacks:alternates.map(a=>a.url),checked:main.checked,success:main.success,excluded:main.excluded||[],history:primary.error?reviewedHistory[id]:undefined,leads:[...new Map([...(primary.leads||[]),...alternates.flatMap(a=>a.leads||[])].map(l=>[l.url,l])).values()]}
   })
 }

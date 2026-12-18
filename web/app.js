@@ -110,7 +110,7 @@ function render(reset=true,reveal=reset){
   }
   if (!list.length) {
     const empty=savedOnly&&!bookmarks.size
-    const issue=offline||status.some(s=>s.kind==='Unavailable')
+    const issue=offline||status.some(s=>['Unavailable','Fallback'].includes(s.kind))
     const title=loading?'Checking the latest listings…':empty?'No saved hackathons yet':!events.length&&issue?'Couldn’t load listings':'No matches found'
     const hint=empty?'Tap the bookmark on an event to keep it on this device.':'Try a different keyword or clear your filters.'
     $('grid').innerHTML='<div class="empty"><h3>'+title+'</h3>'+(loading?'':!events.length&&issue?
@@ -185,16 +185,17 @@ function sourceRow(s){
     (s.kind==='Directory'?' directory links':' notices to review')+'</summary>'+s.leads.map(l=>link(l.url,l.name)).join('')+'</details>':''
   const time=s.checked?'Checked '+full(s.checked):''
   const excluded=s.excluded?.length?'<details class="leads"><summary>'+s.excluded.length+' closed calls</summary>'+s.excluded.map(l=>link(l.url,l.name+' · '+l.reason)).join('')+'</details>':''
+  const backups=(s.fallbacks||[]).map(url=>link(url,new URL(url).hostname.replace(/^www\./,'')+(url.endsWith('xml')?' index':''))).join(' ')
   const description=[s.reason,s.history,time].filter(Boolean).join(' · ')
-  return '<div class="source-row"><div>'+link(s.url,s.name)+'<small>'+esc(description)+'</small>'+extra+excluded+'</div>'+
-    '<div class="source-kind"><b class="'+(s.kind==='Unavailable'||s.kind==='Manual'?'attention':'')+'">'+esc(s.kind)+'</b>'+
+  return '<div class="source-row"><div>'+link(s.url,s.name)+'<small>'+esc(description)+'</small>'+backups+extra+excluded+'</div>'+
+    '<div class="source-kind"><b class="'+(['Unavailable','Manual','Fallback','Indirect'].includes(s.kind)?'attention':'')+'">'+esc(s.kind)+'</b>'+
     '<small>'+s.count+(s.count===1?' match':' matches')+'</small></div></div>'
 }
 function sourcesPanel(){
   const {audit,last,next}=summary
   const groups=Object.groupBy(status,s=>s.category)
   const planned=status.filter(s=>s.category!=='Additional')
-  const manual=planned.filter(s=>s.kind==='Manual').length
+  const indirect=planned.filter(s=>['Fallback','Indirect','Manual'].includes(s.kind)).length
   const failed=planned.filter(s=>s.kind==='Unavailable')
   const rows=Object.entries(groups).map(([category,group])=>
     '<details class="source-group"><summary>'+esc(category)+' <span>'+group.length+'</span>'+icon('chevron-down')+'</summary>'+group.map(sourceRow).join('')+'</details>').join('')
@@ -209,7 +210,7 @@ function sourcesPanel(){
       '<p class="fine">Checks include alternate links. A page can load even after entries close. No applications are submitted.</p>'+
       '<a class="download" download href="/api/registration-links.csv">'+icon('download')+'Download link report (CSV)</a>':'')+
     '<h4>'+planned.length+' planned sources · '+(status.length-planned.length)+' extra</h4>'+
-    '<p class="fine">Feeds import listings. Monitors scan notices. Directories surface links. '+manual+' sources need manual review. Matches can overlap across sources.</p>'+unavailable+rows+
+    '<p class="fine">Feeds import listings. Monitors scan notices. Directories surface links. '+indirect+' sources use alternate coverage or need manual review. Matches can overlap across sources.</p>'+unavailable+rows+
     '<div class="actions"><a href="https://brabble.ai" target="_blank" rel="noopener">Brabble.ai</a><button class="primary" id="refresh" '+(loading?'disabled':'')+'>'+icon('refresh-cw')+(loading?'Checking…':'Check for updates')+'</button></div>')
   $('refresh').onclick=()=>load(true)
 }

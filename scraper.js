@@ -4,6 +4,7 @@ import {calendar, cards, govIndia, myGov, mission, hackClub, kerala, brabble, pl
 import {assignCategory, newSources} from './directory.js'
 import {targets} from './endpoints.js'
 import {publicPage} from './access.js'
+import {publicMentions,socialMonitor} from './monitors.js'
 import {collectDynamic} from './dynamic.js'
 import {sixHours} from './links.js'
 
@@ -44,7 +45,7 @@ export async function collect(previous, fetchText=download, now=Date.now(),force
   async function worker(){
    for(const [index,[id,name,url,parser]] of pending){
     const before = previous[id]
-    if (!force && before && (now - before.checked < 10*60_000 || (!before.error && now-before.success < sixHours)) && (!before.url || before.url===url)) {
+    if (!force && before && (fetchText!==download||before.mentions||before.kind==='Directory'||before.error) && (now - before.checked < 10*60_000 || (!before.error && now-before.success < sixHours)) && (!before.url || before.url===url)) {
       updated[id] = before
       continue
     }
@@ -52,10 +53,10 @@ export async function collect(previous, fetchText=download, now=Date.now(),force
     if (fetchText===download && index<4) await wait(index*1100)
     try {
       const interactive=fetchText===download && ['hack2skill','bhashini','rajasthan'].includes(id)
-      const parsed=interactive ? await collectDynamic(id,url) :
-        parser(fetchText===download && targets[id] ? (await publicPage(url)).body : await fetchText(url),url)
+      const html=interactive?'':fetchText===download && targets[id] ? (await publicPage(url)).body : await fetchText(url)
+      const parsed=interactive ? await collectDynamic(id,url) : parser(html,url)
       const data=Array.isArray(parsed)?{rows:parsed}:parsed
-      updated[id] = {success:now,checked:now,url,...data}
+      updated[id] = {success:now,checked:now,url,mentions:publicMentions(html),...data}
       console.log(name, data.rows.length, 'matches before deduplication')
     } catch (error) {
       console.warn(name, error.message, error.cause?.code ?? '')
@@ -66,6 +67,11 @@ export async function collect(previous, fetchText=download, now=Date.now(),force
    }
   }
   await Promise.all(Array.from({length:6},worker))
+  if(fetchText===download){
+    const previousCheck=previous.linkedin
+    if(!force&&previousCheck&&now-previousCheck.checked<sixHours&&!Object.values(updated).some(s=>s.checked===now&&!s.error))updated.linkedin=previousCheck
+    else updated.linkedin={checked:now,success:now,...await socialMonitor(Object.values(updated),process.env.BRAVE_SEARCH_API_KEY)}
+  }
   return updated
 }
 

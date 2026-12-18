@@ -1,5 +1,9 @@
 // Stable register keys are independent of the number of individual requests.
 export const targets={
+  infyUnstop:'https://unstop.com/blog/hackwithinfy/amp',
+  infyTalent:'https://www.talentd.in/articles/hackwithinfy',
+  savliNews:'https://www.justahmedabad.com/sitemap.xml',
+  savliReport:'https://www.justahmedabad.com/section/city/gujarat-incubator-closes-extended-applications-for-statewide-innovation-challenge',
   devpost:'https://brabble.ai/platforms/devpost',
   devfolio:'https://brabble.ai/platforms/devfolio',
   hackerearth:'https://brabble.ai/platforms/hackerearth',
