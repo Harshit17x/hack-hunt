@@ -10,8 +10,8 @@ const bundle=await build({entryPoints:['web/app.js'],write:false,bundle:true,for
 const html=await readFile('web/index.html','utf8')
 const now=Date.now()
 const event={title:'Build India',org:'India Builders',city:'Pune',mode:'Hybrid',url:'https://apply.example.org/',platform:'Portal',
-  team:'2–4',category:'Company',deadline:new Date(now+86400000).toISOString(),id:'one',check:{state:'action',checked:now,reason:'Application action found'}}
-const events=[event,{...event,title:'State challenge',category:'Government',id:'two',team:'',alternate:{platform:'Forms',url:'https://forms.example.org/',check:{state:'signin',reason:'Sign-in required'}}}]
+  team:'2–4',availability:'Apply button visible',category:'Company',deadline:new Date(now+86400000).toISOString(),id:'one',check:{state:'action',checked:now,reason:'Application action found'}}
+const events=[event,{...event,title:'State challenge',category:'Government',id:'two',team:'',availability:'Broken application step',applicationStep:{platform:'Extra',url:'https://bad.example.org/',check:{state:'broken',reason:'Page not found'}},alternate:{platform:'Forms',url:'https://forms.example.org/',check:{state:'signin',reason:'Sign-in required'}}}]
 async function mount(t){
   const {window}=new JSDOM(html,{url:'http://localhost:4173',runScripts:'outside-only'})
   t.after(()=>window.close())
@@ -28,7 +28,8 @@ async function mount(t){
 }
 test('card host and size, company and government filters, alternate sign-in and team ranges',async t=>{
   const {get,click}=await mount(t)
-  assert.equal(get('#count').textContent,'2')
+  assert.equal(get('#count').textContent,'1')
+  assert.match(get('.pending').textContent,/Check before applying/)
   assert.match(get('.hosting').textContent,/Portal.*Team of 2–4/)
   click('[data-quick="Company"]')
   assert.equal(get('#count').textContent,'1')
@@ -76,4 +77,17 @@ test('theme and motion preferences persist and saving animates the bookmark',asy
   assert.equal(get('#count').textContent,'1')
   click('#theme')
   assert.equal(window.localStorage.getItem('hackhunt-night'),'false')
+})
+
+test('registration status filter isolates broken routes and keeps them non-clickable',async t=>{
+  const {get,click}=await mount(t)
+  click('#filters')
+  get('[name=availability]').value='Broken application step'
+  click('#preferences [type=submit]')
+  assert.equal(get('#count').textContent,'1')
+  assert.equal(get('#heading').textContent,'Check before applying')
+  click('[data-details]')
+  assert.match(get('#body').textContent,/Page not found/)
+  assert.equal(get('a[href="https://bad.example.org/"]'),null)
+  assert.match(get('#body .primary').textContent,/View listing/)
 })

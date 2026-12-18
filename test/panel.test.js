@@ -36,5 +36,15 @@ test('a manual browser check expires after six hours',()=>{
   const cache={latest:{...state.latest,rows:[{...event,browserChecked:new Date(now).toISOString()}]}}
   const checks={[url]:{checked:now,state:'unknown',code:200}}
   assert.equal(panel(cache,checks,now).events[0].check.state,'browser')
-  assert.equal(panel(cache,checks,now+sixHours).events[0].check.state,'unknown')
+  assert.equal(panel(cache,checks,now+sixHours).events[0].check.state,'stale')
+})
+
+test('a broken downstream step prevents an active listing from being treated as open',()=>{
+  const step={url:'https://example.org/form',platform:'Form'}
+  const cache={latest:{...state.latest,rows:[{...event,applicationStep:step}]}}
+  const data=panel(cache,{[url]:{checked:now,state:'action'},[step.url]:{state:'broken',checked:now}},now)
+  assert.equal(data.events[0].availability,'Broken application step')
+  assert.equal(data.links.length,3)
+  assert.equal(data.audit.counts.broken,1)
+  assert.match(report(data.links),/Broken application step/)
 })

@@ -315,3 +315,7 @@ header,.hero,.art:after{transition:background-color .3s}
 
 .hosting small{background:#ffebc1;color:#75360a;border-radius:4px;padding:3px 6px;font-size:11px}
 .night .hosting small{background:#533932;color:#ffc99d}
+
+.hosting small.positive{background:#d0f4e6;color:#104d40}
+.night .hosting small.positive{background:#1b4648;color:#9bf3d3}
+.fields label:last-child{grid-column:1/-1}

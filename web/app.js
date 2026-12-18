@@ -71,8 +71,9 @@ function saveButton(e){
   const on=bookmarks.has(e.id)
   return '<button class="mark" aria-label="'+(on?'Unsave ':'Save ')+esc(e.title)+'" aria-pressed="'+on+'" data-save="'+esc(e.id)+'" title="'+(on?'Remove bookmark':'Save hackathon')+'">'+icon('bookmark')+'</button>'
 }
+const advertised=e=>e.availability?['Form visible','Apply button visible','Registration listed'].includes(e.availability):!!e.deadline
 function card(e) {
-  const caution=e.conflict?'Dates differ':({signin:'Sign-in required',unknown:'Check link',blocked:'Restricted',reached:'Response only',pending:'Checking link'})[e.check?.state]
+  const caution=e.availability==='Registration listed'?'':e.availability||''
   const status=!active(e)?'Closed':e.unlisted?'Check availability':e.deadline?'Closes '+day.format(new Date(e.deadline)):'Check dates'
   const urgent=active(e) && Date.parse(e.deadline)-Date.now()<=86400000
   const field=(name,label,style='')=>'<span class="'+style+'">'+icon(name)+esc(label)+'</span>'
@@ -80,7 +81,7 @@ function card(e) {
   const modeIcon={'Online':'globe','In-person':'map-pin','Hybrid':'layers'}[e.mode]||'calendar-days'
   return '<article class="card" data-event="'+esc(e.id)+'">'+
     '<div class="card-top">'+tile(e)+'<div><h3><button data-details="'+esc(e.id)+'">'+esc(e.title)+'</button></h3><p title="'+esc(e.org)+'">'+esc(e.org)+'</p></div>'+saveButton(e)+'</div>'+
-    '<div class="hosting">'+field('monitor',e.platform)+field('users',size)+(caution?'<small>'+esc(caution)+'</small>':'')+'</div>'+
+    '<div class="hosting">'+field('monitor',e.platform)+field('users',size)+(caution?'<small class="'+(advertised(e)?'positive':'')+'">'+esc(caution)+'</small>':'')+'</div>'+
     '<div class="meta">'+field(modeIcon,e.mode,{'Online':'online','Hybrid':'hybrid','In-person':'onsite'}[e.mode])+(e.city?field(e.mode==='In-person'?'landmark':'map-pin',e.city):'')+
     (e.prize?field('trophy',e.prize):'')+'</div>'+
     '<div class="card-bottom">'+field('calendar-days',status,urgent?'urgent':'')+'<span class="details">Details '+icon('arrow-up-right')+'</span></div></article>'
@@ -89,10 +90,10 @@ function render(reset=true,reveal=reset){
   if(reset)limit=12
   const list=matching()
   $('saved').setAttribute('aria-pressed',savedOnly)
-  const open=savedOnly?list:list.filter(event=>event.deadline)
-  const undated=savedOnly?[]:list.filter(event=>!event.deadline)
+  const open=savedOnly?list:list.filter(advertised)
+  const undated=savedOnly?[]:list.filter(event=>!advertised(event))
   const onlyUndated=undated.length&&!open.length
-  $('heading').textContent=savedOnly?'Saved hackathons':onlyUndated?'Check registration dates':'Open hackathons'
+  $('heading').textContent=savedOnly?'Saved hackathons':onlyUndated?'Check before applying':'Registration listed'
   $('count').textContent=loading&&!list.length?'…':onlyUndated?undated.length:open.length
   $('more').hidden=limit>=list.length
   $('sortValue').textContent=$('sort').selectedOptions[0].text
@@ -106,7 +107,7 @@ function render(reset=true,reveal=reset){
   $('grid').setAttribute('aria-busy',loading)
   $('grid').innerHTML=open.slice(0,limit).map(card).join('')
   if (undated.length && limit>open.length) {
-    $('grid').innerHTML+=(onlyUndated?'':'<h2 class="pending">Check registration dates</h2>')+undated.slice(0,limit-open.length).map(card).join('')
+    $('grid').innerHTML+=(onlyUndated?'':'<h2 class="pending">Check before applying</h2>')+undated.slice(0,limit-open.length).map(card).join('')
   }
   if (!list.length) {
     const empty=savedOnly&&!bookmarks.size
@@ -140,7 +141,8 @@ function filterPanel(){
   openPanel('filters','Filter hackathons','<form id="preferences"><div class="fields">'+
     field('mode','Mode',options('mode'))+field('category','Organizer',options('category'))+
     field('city','City',options('city'))+field('days','Closing within',['3','7','14','30'])+
-    field('platform','Platform',options('platform'))+field('size','My team size',['1','2','3','4','5','6','7','8','9','10'])+'</div><div class="checks">'+
+    field('platform','Platform',options('platform'))+field('size','My team size',['1','2','3','4','5','6','7','8','9','10'])+
+    field('availability','Registration status',options('availability'))+'</div><div class="checks">'+
     checkbox('fee','Free entry','Free')+checkbox('deadlineOnly','Has registration date','Yes')+
     '</div><div class="actions"><button type="button" id="clearFilters">Reset</button><button type="submit" class="primary">Apply filters '+icon('check')+'</button></div></form>')
   $('preferences').onsubmit=ev=>{
@@ -157,13 +159,14 @@ function linkCheck(entry){
   const name=new URL(entry.url).hostname.replace(/^www\./,'')
   const label=check.reason||'No recent check'
   const stamp=check.checked?' · '+full(check.checked):''
-  const uncertain=!['action','event','browser'].includes(check.state)
-  return '<div class="link-check'+(uncertain?' limited':'')+'">'+link(entry.url,entry.platform+' · '+name)+
+  const uncertain=!['action','form'].includes(check.state)
+  const action=['broken','closed'].includes(check.state)?'<b>'+esc(entry.platform+' · '+name)+'</b>':link(entry.url,entry.platform+' · '+name)
+  return '<div class="link-check'+(uncertain?' limited':'')+'">'+action+
     '<small>'+esc(label+stamp)+'</small></div>'
 }
 function details(e){
   const field=(label,value)=>'<div><dt>'+label+'</dt><dd>'+esc(value||'Not listed')+'</dd></div>'
-  const ready=active(e)&&!e.unlisted&&e.deadline
+  const ready=active(e)&&!e.unlisted&&advertised(e)
   const cutoff=!active(e)?'Closed':!e.deadline?'Confirm on site':e.dateOnly?day.format(new Date(e.deadline))+' · Time not listed':full(e.deadline)
   const links=[e.source&&e.source!==e.url&&link(e.source,e.category==='Government'?'Official notice':'Source'),
     e.official&&link(e.official,/\.pdf$/i.test(e.official)?'Timeline':'Organizer')].filter(Boolean).join(' ')
@@ -171,7 +174,7 @@ function details(e){
     '<dl>'+field('Mode',[e.mode,e.city].filter(Boolean).join(' · '))+field('Hosted on',e.platform)+
     field('Prize pool',e.prize)+field('Team size',e.team)+field('Entry fee',e.fee)+field('Apply by',cutoff)+
     field('Eligibility',e.eligibility)+'</dl>'+(e.note?'<p class="note">'+esc(e.note)+'</p>':'')+
-    '<h4>Registration '+(e.alternate?'links':'link')+'</h4>'+linkCheck(e)+(e.alternate?linkCheck(e.alternate):'')+
+    '<h4>'+esc(e.availability||'Registration links')+'</h4>'+linkCheck(e)+(e.alternate?linkCheck(e.alternate):'')+(e.applicationStep?linkCheck(e.applicationStep):'')+
     '<p class="fine">'+(e.unlisted?'No longer in the live feed. Check availability before applying.':e.reviewed?'Manually reviewed notice. Check the organizer’s page for changes.':'Confirm eligibility and dates on the organizer’s site.')+'</p>'+
     '<div class="actions"><div class="links">'+links+'</div>'+link(e.url,ready?e.application||'Apply on '+e.platform:'View listing','primary')+'</div>')
 }
@@ -200,14 +203,14 @@ function sourcesPanel(){
   const rows=Object.entries(groups).map(([category,group])=>
     '<details class="source-group"><summary>'+esc(category)+' <span>'+group.length+'</span>'+icon('chevron-down')+'</summary>'+group.map(sourceRow).join('')+'</details>').join('')
   const checks=audit?Object.entries(audit.counts).map(([k,n])=>n+' '+({
-    event:'event pages',action:'application prompts or forms',browser:'browser checks',reached:'responses only',
+    listed:'registration listings',form:'forms opened',action:'application controls',browser:'browser checks',reached:'headers only',stale:'due for recheck',upcoming:'not open yet',
     signin:'sign-in required',blocked:'restricted',broken:'broken',closed:'closed',unknown:'inconclusive',pending:'pending'
   }[k]||k)).join(' · '):''
   const unavailable=failed.length?'<p class="fine">Unavailable · '+esc(failed.map(s=>s.name+' ('+s.reason+')').join(', '))+'</p>':''
   const schedule=offline?'Local server unavailable':!last?'Waiting for the first update':(loading?'Updating…':'Last cycle · '+full(last))+'<br>Next refresh · '+full(next)
   openPanel('sources','Sources & updates','<div class="schedule"><div>'+icon('refresh-cw')+'Every 6 hours</div><p>'+schedule+'</p></div>'+
     (audit?'<h4>'+audit.checked+' of '+audit.total+' registration links checked</h4><p class="fine">'+esc(checks)+'</p>'+
-      '<p class="fine">Checks include alternate links. A page can load even after entries close. No applications are submitted.</p>'+
+      '<p class="fine">Includes alternate links and additional steps. Registration listed means the site advertises entry. Only the first step of a form is checked. No applications are submitted.</p>'+
       '<a class="download" download href="/api/registration-links.csv">'+icon('download')+'Download link report (CSV)</a>':'')+
     '<h4>'+planned.length+' planned sources · '+(status.length-planned.length)+' extra</h4>'+
     '<p class="fine">Feeds import listings. Monitors scan notices. Directories surface links. '+indirect+' sources use alternate coverage or need manual review. Matches can overlap across sources.</p>'+unavailable+rows+
