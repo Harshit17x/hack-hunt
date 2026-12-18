@@ -8,7 +8,8 @@ const datePattern=/\b(\d{1,2} [A-Za-z]{3,9} 20\d{2})\b/
 const slug=url=>new URL(url).pathname.split('/').filter(Boolean).pop()
 const readable=url=>slug(url).replace(/[-_]/g,' ').replace(/\b[a-z]/g,x=>x.toUpperCase())
 
-export function inspectDisplay({text,controls},now=Date.now()){
+export function inspectDisplay({text,controls,loginRequired},now=Date.now()){
+  if(loginRequired)return {state:'signin',reason:'Application redirects to sign-in'}
   const body=clean(text)
   const response={state:'unknown',reason:'No active application control found'}
   if(close.test(body.slice(0,1200)))return {state:'closed',reason:'Registration closed on organizer page'}
@@ -59,6 +60,7 @@ export function dynamicListing(id,url,page,now=Date.now()){
     mode:novartis?'Hybrid':/\nVirtual\n/.test(page.text)?'Online':'Check rules',team,source:url,url,
     platform:gov?'BHASHINI':'Hack2skill',...check.details,
     note:novartis?'Final in Hyderabad. A faculty mentor is required from the build stage.':'Check the organizer’s participation and selection criteria.'}
+  if(check.destination===url.replace(/\/$/,'')+'/registration')row.applicationStep={url:check.destination,platform:'Hack2skill registration'}
   return row
 }
 export async function collectDynamic(id,url,read=rendered,now=Date.now()){

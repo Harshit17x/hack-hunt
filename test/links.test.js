@@ -51,7 +51,9 @@ test('forms require an enabled progression step and an actual form',()=>{
 })
 test('dynamic soft 404 is caught even when a web app returns 200',async()=>{
   const url='https://app.hidevs.xyz/hackathons/moss-inference-hackathon-2027'
-  const response=await checkLink(url,async()=>({...page,final:url,body:'<div></div>'}),async()=>({text:'Hackathon Not Found',controls:[]}))
+  const verify=eventResponse=>checkLink(url,async()=>({...page,final:url,body:'<div></div>'}),async()=>({text:'Hackathon Not Found',controls:[],eventResponse}))
+  assert.equal((await verify(503)).state,'unknown')
+  const response=await verify(404)
   assert.equal(response.state,'broken')
 })
 test('secondary application steps are audited as distinct destinations',()=>{

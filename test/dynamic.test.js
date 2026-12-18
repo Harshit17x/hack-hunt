@@ -32,3 +32,17 @@ test('Hack2skill needs local participation evidence and a real competition',()=>
   assert.equal(row.team,'1 to 4')
   assert.equal(dynamicListing('hack2skill',url,{...item,text:item.text.replace('Grand Finale in Hyderabad','International hackathon')},now),undefined)
 })
+
+test('application login redirects and a linked registration step remain distinct from the event page',()=>{
+  assert.equal(inspectDisplay({loginRequired:true},now).state,'signin')
+  const link='https://hack2skill.com/event/sample/'
+  const page={text:'Local hackathon\nOpen to participants across India. LAST DATE TO REGISTER Fri 01 Jan 2027',controls:[{...control,href:link+'registration'}]}
+  assert.equal(dynamicListing('hack2skill',link,page,now).applicationStep.url,link+'registration')
+})
+test('iStart joins dated notices to their details and ignores past workshops',async()=>{
+  const directory={text:'Oct 25, 2026\nPast workshop\nDec 25, 2026\nJaipur hackathon',controls:[100,101].map(i=>({href:'https://istart.rajasthan.gov.in/events/'+i,label:'KNOW MORE'}))}
+  const result=await collectDynamic('rajasthan','list',async u=>u==='list'?directory:current,now)
+  assert.equal(result.rows.length,1)
+  assert.equal(result.rows[0].title,'Jaipur hackathon')
+  assert.ok(result.rows[0].url.endsWith('/101'))
+})

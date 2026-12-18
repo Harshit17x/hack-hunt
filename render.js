@@ -36,9 +36,17 @@ async function readDisplay(url){
     const context=await browser.newContext({serviceWorkers:'block',acceptDownloads:false})
     const page=await context.newPage()
     const site=new URL(url).hostname
+    let loginRedirect=false
+    let eventResponse
+    page.on('response',res=>{
+      const dest=new URL(res.url())
+      if(dest.hostname==='dev.api.hidevs.xyz'&&dest.pathname.startsWith('/api/hackathons'))eventResponse=res.status()
+    })
     await context.route('**/*',async route=>{
       const req=route.request(),target=new URL(req.url())
+
       if(req.isNavigationRequest()){
+        if(req.frame()===page.mainFrame()&&target.hostname===site&&/^\/(?:login|signin)\b/.test(target.pathname))loginRedirect=true
         if(req.url()===url && req.frame()===page.mainFrame())return route.fulfill({status:200,contentType:'text/html; charset=utf-8',body})
         return route.abort()
       }
@@ -46,7 +54,7 @@ async function readDisplay(url){
       const eventList=req.method()==='POST' && site==='istart.rajasthan.gov.in' &&
         target.href==='https://istart.rajasthan.gov.in/api/v1/events'
       if(target.protocol!=='https:'||target.port||target.username||target.password||
-        !(target.hostname===site||target.hostname.endsWith('.'+site)||site==='app.hidevs.xyz'&&target.hostname==='api.hidevs.xyz')||
+        !(target.hostname===site||target.hostname.endsWith('.'+site)||site==='app.hidevs.xyz'&&target.hostname==='dev.api.hidevs.xyz'&&target.pathname.startsWith('/api/hackathons'))||
         (!eventList&&!['GET','HEAD'].includes(req.method()))||!['script','xhr','fetch','stylesheet'].includes(req.resourceType()))return route.abort()
       return route.continue()
     })
@@ -60,7 +68,9 @@ async function readDisplay(url){
         .map(node=>({label:node.innerText.trim(),href:node.href||'',disabled:node.matches(':disabled,[aria-disabled="true"]')}))
       return {text,controls}
     })
+
+    if(loginRedirect||/^\/(login|signin)\b/.test(new URL(page.url()).pathname))return {text:'Sign-in required',controls:[],loginRequired:true}
     if(snapshot.text.trim().length<100||/just a moment|access denied|request rejected|verify you are human|network error|can’t be reached|might be temporarily down|err_blocked/i.test(snapshot.text.slice(0,800)))throw Error('Interactive page could not be read')
-    return snapshot
+    return {...snapshot,eventResponse}
   }finally{await browser.close()}
 }

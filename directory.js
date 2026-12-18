@@ -85,7 +85,9 @@ export function directoryPage(id,html,url,now=Date.now()){
   if(id==='hartford'){
     const close=text.match(/applications open\s*\d+ \w+ \d{4} to (\d+ \w+ \d{4})/i)?.[1]
     if(!close||!/register your team/i.test(text))throw Error('Check current programme')
-    return {kind:'Programme',rows:[{id,url,source:url,platform:'T-Hub',org:'The Hartford India and T-Hub',title:'The Hartford India Talent Challenge',
+    const form=html.match(/const\s+zohoForm\s*=\s*["'](https:\/\/forms\.zohopublic\.com\/THub\/form\/[\w/-]+)["']/)?.[1]
+    if(!form)throw Error('Programme application destination changed')
+    return {kind:'Programme',rows:[{id,url,source:url,applicationStep:{platform:'Zoho Forms',url:form},platform:'T-Hub',org:'The Hartford India and T-Hub',title:'The Hartford India Talent Challenge',
       category:'Company',mode:'Hybrid',city:'Hyderabad',team:text.match(/teams must consist of (\d+ to \d+)/i)?.[1],prize:text.match(/₹\d+ lakh/i)?.[0],
       eligibility:'2026 engineering graduates in CSE, ECE or EE, or professionals with up to 12 years of relevant experience. Separate tracks.',
       deadline:dayEnd(close),dateOnly:true,note:'Virtual build with an in-person final at T-Hub. Select Register Your Team on the organizer page.'}]}

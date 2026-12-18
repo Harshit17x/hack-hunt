@@ -164,7 +164,11 @@ export async function checkLink(url,requestPage=visit,display=rendered){
     if(first.code===200 && renderable(url)&&!['closed','broken','blocked','signin'].includes(result.state)){
       try{
         const snapshot=await display(url)
-        if(/hackathon not found|hackathon .{0,35}doesn.t exist/i.test(snapshot.text))result={...result,state:'broken',reason:'Organizer site displays Hackathon Not Found'}
+        if(/hackathon not found|hackathon .{0,35}doesn.t exist/i.test(snapshot.text)){
+          result=[404,410].includes(snapshot.eventResponse)?
+            {...result,state:'broken',reason:'Organizer reports missing hackathon (event data HTTP '+snapshot.eventResponse+')'}:
+            {...result,state:'unknown',reason:'Event display unavailable. No missing record confirmed.'}
+        }
         else result={...result,...inspectDisplay(snapshot)}
       }catch{result={...result,state:'unknown',reason:'Interactive application step could not be confirmed'}}
     }
