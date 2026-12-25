@@ -1,0 +1,7 @@
+.cache
+.venv
+__pycache__
+.claude
+test
+*.py
+requirements.txt

@@ -1,0 +1,54 @@
+name: Refresh HackHunt Data
+
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: refresh-hackhunt-blob
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+
+      - uses: actions/cache@v4
+        with:
+          path: .cache
+          key: hackhunt-cache-${{ github.run_id }}
+          restore-keys: hackhunt-cache-
+
+      - name: Install Node dependencies
+        run: npm ci
+
+      - name: Install Python Scrapy environment
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install -r requirements.txt
+
+      - name: Install Playwright Chromium
+        run: npx playwright-core install chromium --with-deps
+
+      - name: Scrape sources
+        run: npm run scrape
+
+      - name: Audit registration links
+        run: npm run audit-links
+
+      - name: Sync snapshot and posters to Vercel Blob
+        env:
+          BLOB_READ_WRITE_TOKEN: ${{ secrets.BLOB_READ_WRITE_TOKEN }}
+        run: node sync-blob.js --from-cache

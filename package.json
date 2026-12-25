@@ -8,6 +8,8 @@
   },
   "scripts": {
     "build": "node build.js",
+    "build:vercel": "node build.js && node sync-blob.js --seed",
+    "snapshot": "node snapshot.js",
     "start": "npm run build && node server.js",
     "scrape": "node scraper.js",
     "test": "node --test",
@@ -15,6 +17,7 @@
   },
   "dependencies": {
     "@fontsource-variable/anek-latin": "^5.3.1",
+    "@vercel/blob": "^3.0.1",
     "cheerio": "^1.2.0",
     "esbuild": "^0.28.2",
     "ical.js": "^2.2.1",
