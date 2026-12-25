@@ -2,17 +2,19 @@ import {createServer} from 'node:http'
 import {readFile} from 'node:fs/promises'
 import {extname} from 'node:path'
 import {readCache, results, scrape, sources} from './scraper.js'
-import {audit,readLinks,sixHours} from './links.js'
+import {audit,readLinks,refreshEvery} from './links.js'
 import {socialSources} from './monitors.js'
 import {panel,report,nextRun} from './panel.js'
+import {prune,readPosters,warm} from './posters.js'
 
 const types = {'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.woff2':'font/woff2','.webp':'image/webp','.svg':'image/svg+xml'}
-export async function app({loadState=readCache,loadChecks=readLinks,update=scrape,check=audit}={}) {
+export async function app({loadState=readCache,loadChecks=readLinks,update=scrape,check=audit,loadPosters=readPosters,copyPosters=warm}={}) {
   let state = await loadState()
   const checks = await loadChecks()
+  const posters = await loadPosters()
   let running, timer, refreshError
   let next = nextRun(state)
-  let last = Object.keys(state).length ? next-sixHours : 0
+  let last = Object.keys(state).length ? next-refreshEvery : 0
   const schedule = () => {
     clearTimeout(timer)
     timer=setTimeout(()=>refresh(true), Math.max(1,next-Date.now()))
@@ -25,7 +27,7 @@ export async function app({loadState=readCache,loadChecks=readLinks,update=scrap
     const due=scheduled||started>=next
     if(due){
       last=started
-      next=started+sixHours
+      next=started+refreshEvery
     }
     running=(async()=>{
       refreshError=''
@@ -33,7 +35,15 @@ export async function app({loadState=readCache,loadChecks=readLinks,update=scrap
         state=await update(due)
       }
       const {events}=results(state)
-      await check(events,checks,{force:due})
+      // Posters arrive while links are being checked, because some are only named on the event page.
+      let copying=Promise.resolve(),done=0
+      const copy=()=>copying=copying.then(()=>copyPosters(panel(state,checks,Date.now(),posters).artwork,posters))
+        .catch(e=>console.error('Posters:',e.message))
+      copy()
+      // New links are checked at once, and the rest when their last check is six hours old.
+      await check(events,checks,{onProgress:()=>{if(++done%25===0)copy()}})
+      await copy()
+      await prune(panel(state,checks,Date.now(),posters).artwork,posters)
     })().catch(e=>{
       console.error('Update failed:',e.message)
       refreshError='Update failed. Showing the last available listings.'
@@ -41,7 +51,7 @@ export async function app({loadState=readCache,loadChecks=readLinks,update=scrap
     return running
   }
   function listings(){
-    const {links,...listing}=panel(state,checks)
+    const {links,artwork,...listing}=panel(state,checks,Date.now(),posters)
     return {...listing,last,next,refreshError,refreshing:!!running}
   }
 
@@ -79,6 +89,12 @@ export async function app({loadState=readCache,loadChecks=readLinks,update=scrap
         return json({},404)
       }
       if (req.method!=='GET' && req.method!=='HEAD') return json({},405)
+      const art = url.pathname.match(/^\/posters\/([a-f0-9]{20}(?:-full)?\.webp)$/)?.[1]
+      if (art) {
+        const image = await readFile('.cache/posters/'+art)
+        res.writeHead(200,{'Content-Type':'image/webp','Cache-Control':'private, max-age=604800, immutable'})
+        return res.end(image)
+      }
       const file = url.pathname==='/' ? 'index.html' : url.pathname.slice(1)
       const mime = types[extname(file)]
       if (!mime || !/^[\w.-]+$/.test(file)) return json({},404)

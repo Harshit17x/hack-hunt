@@ -17,6 +17,7 @@ test('page and form checks are distinguished from blocked, closed, and broken de
   assert.equal(inspect({...page,code:404},url).state,'broken')
   assert.equal(inspect({...page,code:403},url).state,'blocked')
   assert.equal(inspect({...page,body:'Registration is closed.'},page.final).state,'closed')
+  assert.notEqual(inspect({...page,body:'External registration Overview Registration Reviews'},page.final).state,'closed')
   assert.equal(inspect({...page,code:503},url).state,'unknown')
   assert.equal(inspect({...page,method:'HEAD'},page.final).state,'reached')
   assert.equal((await checkLink(url,async()=>{throw Error('timeout')})).state,'unknown')

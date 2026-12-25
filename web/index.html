@@ -3,101 +3,96 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101937">
-  <title>HackHunt — India Hackathons</title>
-  <link rel="icon" href="/ninja.svg">
-  <link rel="preload" as="image" href="/skyline.webp">
+  <meta name="theme-color" content="#0b4a37">
+  <title>HackHunt: hackathons in India</title>
+  <link rel="icon" href="/mark.svg">
   <link rel="stylesheet" href="/app.css">
   <script type="module" src="/app.js"></script>
 </head>
 <body>
-<header>
-  <div class="wrap bar">
-    <a href="/" class="brand" aria-label="HackHunt home"><img alt="" src="/ninja.svg" width="55" height="48"><span>HACK<em>HUNT</em></span></a>
-    <nav aria-label="Hackathon tools">
-      <button id="sources" class="feed"><span class="light"></span><span id="feedLabel">Sources</span><i data-lucide="chevron-down"></i></button>
-      <span class="divider"></span>
-      <button id="theme" title="Switch to night theme" aria-label="Switch to night theme"><i data-lucide="moon"></i></button>
-      <button id="saved" class="saved ink-btn" title="Saved hackathons"><i data-lucide="bookmark"></i><span class="saved-label">Saved</span> <span id="savedTotal">0</span></button>
-    </nav>
+<a class="skip" href="#discover">Skip to hackathons</a>
+<aside class="side" id="side">
+  <a href="/" class="brand" aria-label="HackHunt home"><img alt="" src="/mark.svg" width="34" height="34">HackHunt</a>
+  <nav aria-label="Browse hackathons">
+    <button data-quick="" aria-pressed="true"><i data-lucide="layout-grid"></i>All hackathons<b data-total=""></b></button>
+    <button data-quick="Week" aria-pressed="false"><i data-lucide="calendar-clock"></i>Closing this week<b data-total="Week"></b></button>
+    <button data-quick="Online" aria-pressed="false"><i data-lucide="globe"></i>Online<b data-total="Online"></b></button>
+    <button data-quick="In-person" aria-pressed="false"><i data-lucide="map-pin"></i>In-person<b data-total="In-person"></b></button>
+    <button data-quick="Hybrid" aria-pressed="false"><i data-lucide="layers"></i>Hybrid<b data-total="Hybrid"></b></button>
+    <button data-quick="Solo" aria-pressed="false"><i data-lucide="user"></i>Solo<b data-total="Solo"></b></button>
+    <button data-quick="Team" aria-pressed="false"><i data-lucide="users"></i>Team<b data-total="Team"></b></button>
+    <button data-quick="Company" aria-pressed="false"><i data-lucide="building-2"></i>Company<b data-total="Company"></b></button>
+    <button data-quick="Government" aria-pressed="false"><i data-lucide="landmark"></i>Government<b id="govTotal"></b></button>
+    <h2>States</h2>
+    <button data-quick="Gujarat" aria-pressed="false">Gujarat<b id="gujTotal"></b></button>
+    <div id="states"></div>
+    <button id="allStates" class="expand" aria-expanded="false"></button>
+  </nav>
+  <div class="side-foot">
+    <button id="sources" class="feed" title="Sources and updates"><span class="lamp"></span><span id="feedLabel">Sources</span></button>
+    <button id="theme" class="square"></button>
   </div>
-</header>
-<main>
-  <section class="hero" aria-labelledby="question">
-    <div class="art"></div>
-    <div class="sunlight" aria-hidden="true"></div>
-    <div class="screentone" aria-hidden="true"></div>
-    <div id="wind" aria-hidden="true">
-      <svg class="gust" viewBox="0 0 900 340" preserveAspectRatio="none">
-        <path d="M10 262Q124 257 256 168T532 79Q582 74 625 76" />
-        <path d="M84 261Q169 246 255 182T449 96" />
-        <path d="M530 313Q759 280 928 124" />
-        <path d="M622 304Q794 265 929 150" />
-      </svg>
+</aside>
+<div class="scrim" id="scrim"></div>
+<div class="page">
+  <header class="topbar">
+    <button id="menu" class="square" aria-label="Open menu" aria-expanded="false" aria-controls="side"><i data-lucide="menu"></i></button>
+    <form id="search" role="search">
+      <i data-lucide="search"></i>
+      <input id="term" aria-label="Search hackathons" type="search" placeholder="Search hackathons" autocomplete="off">
+      <button type="submit">Search</button>
+    </form>
+    <div class="channels" role="group" aria-label="Sections">
+      <button data-channel="events" aria-pressed="true"><i data-lucide="layout-grid"></i>Hackathons</button>
+      <button data-channel="notices" aria-pressed="false"><i data-lucide="megaphone"></i>Notices<span id="noticeTotal"></span></button>
+      <button data-channel="social" aria-pressed="false"><i data-lucide="messages-square"></i>Community<span id="postTotal"></span></button>
     </div>
-    <div class="wrap hero-inner">
-      <div class="scope"><span class="flag"></span>India only<span class="slash"></span></div>
-      <h1 id="question">Which hackathon<br>will you <em>join?<svg viewBox="0 0 200 16" preserveAspectRatio="none" aria-hidden="true"><path d="M2 14Q45 -1 189 3l-12 2L199 9Q70 7 12 15l9-4Z"/><path d="M30 15Q73 7 182 10L110 11Z"/></svg></em></h1>
-      <form id="search" role="search">
-        <i data-lucide="search"></i>
-        <input id="term" aria-label="Search hackathons" type="search" placeholder="Search hackathons, organizers, cities..." autocomplete="off">
-        <button class="primary" type="submit">Search <i data-lucide="arrow-right"></i></button>
-      </form>
-      <div class="quick" aria-label="Quick filters">
-        <button data-quick="" aria-pressed="true"><i data-lucide="layout-grid"></i>All</button>
-        <button data-quick="Online"><i data-lucide="globe"></i>Online</button>
-        <button data-quick="In-person"><i data-lucide="map-pin"></i>In-person</button>
-        <button data-quick="Hybrid"><i data-lucide="layers"></i>Hybrid</button>
-        <button data-quick="Company"><i data-lucide="building-2"></i>Company</button>
-
-      </div>
-    </div>
-    <button id="motion" aria-label="Pause animation" title="Pause animation" class="motion"><i data-lucide="pause"></i></button>
-  </section>
-  <section class="wrap listing" id="discover" aria-label="Search results">
-    <div class="spotlights" role="group" aria-label="Featured collections">
-      <button data-quick="Government" aria-pressed="false"><i data-lucide="landmark"></i><span>Government <small>Led, sponsored &amp; partner events</small></span><b id="govTotal">…</b><i data-lucide="arrow-up-right"></i></button>
-      <button data-quick="Gujarat" aria-pressed="false"><i data-lucide="map-pin"></i><span>Gujarat <small>State calls &amp; local hackathons</small></span><b id="gujTotal">…</b><i data-lucide="arrow-up-right"></i></button>
-    </div>
-    <div class="channels" role="group" aria-label="Browse HackHunt">
-      <button data-channel="events" aria-pressed="true"><i data-lucide="layers"></i>Hackathons</button>
-      <button data-channel="notices" aria-pressed="false"><i data-lucide="megaphone"></i>Notices <span id="noticeTotal"></span></button>
-      <button data-channel="social" aria-pressed="false"><i data-lucide="messages-square"></i>Community <span id="postTotal"></span></button>
-      <div class="cycle"><i data-lucide="refresh-cw"></i>Updates every 6h</div>
-    </div>
+    <button id="saved" title="Saved hackathons" aria-pressed="false"><i data-lucide="bookmark"></i><span>Saved</span><b id="savedTotal">0</b></button>
+  </header>
+  <main>
     <div id="notice" role="status"></div>
-    <div id="board" hidden></div>
-    <div id="results">
-    <div class="toolbar">
-      <div class="section-name">
-        <svg class="bolt" aria-hidden="true" viewBox="0 0 36 44"><path d="M17 3 33 1 21 17 33 16 5 43 13 24 2 26Z" stroke-width="2.4" stroke-linejoin="round"/></svg>
-        <h2 id="heading">Registration listed</h2><span class="total" id="count" aria-live="polite">…</span>
+    <section id="spotlight" class="spotlight" aria-label="Biggest prizes" hidden>
+      <div id="stage" class="stage"></div>
+      <div class="reel"><div id="reel" role="group" aria-label="Choose a poster"></div><button data-motion class="square"></button></div>
+    </section>
+    <section id="discover" tabindex="-1" aria-label="Search results">
+      <div id="board" hidden></div>
+      <div id="results">
+        <div class="toolbar">
+          <h1><span id="heading">Hackathons</span><span class="total" id="count" aria-live="polite">…</span></h1>
+          <div class="tools">
+            <button class="control" id="filters"><i data-lucide="sliders-horizontal"></i>Filters<span id="filterCount" hidden></span></button>
+            <label class="control sort"><i data-lucide="arrow-down-up"></i><span id="sortValue">Closing soon</span><i data-lucide="chevron-down"></i>
+              <select id="sort" aria-label="Sort results">
+                <option value="soon">Closing soon</option><option value="later">Closing last</option>
+                <option value="prize">Highest prize</option><option value="name">Name A–Z</option>
+              </select>
+            </label>
+          </div>
+        </div>
+        <div class="chips" role="group" aria-label="Quick filters">
+          <button data-quick="" aria-pressed="true">All</button><button data-quick="Week" aria-pressed="false">This week</button>
+          <button data-quick="Online" aria-pressed="false">Online</button><button data-quick="In-person" aria-pressed="false">In-person</button><button data-quick="Hybrid" aria-pressed="false">Hybrid</button>
+          <button data-quick="Solo" aria-pressed="false">Solo</button><button data-quick="Team" aria-pressed="false">Team</button>
+        </div>
+        <div id="dates" class="dates" role="group" aria-label="Closing date"></div>
+        <div id="collection"></div>
+        <div id="active"></div>
+        <div id="grid" class="grid" aria-busy="true"></div>
+        <div class="more"><button class="control" id="more" hidden>Show more <i data-lucide="chevron-down"></i></button></div>
+        <div id="history"></div>
       </div>
-      <div class="tools">
-        <button class="control" id="filters"><i data-lucide="sliders-horizontal"></i> Filters<span id="filterCount" hidden></span></button>
-        <label class="control sort"><i data-lucide="arrow-down-up"></i><span id="sortValue">Closing soon</span><i data-lucide="chevron-down"></i>
-          <select id="sort" aria-label="Sort results">
-            <option value="soon">Closing soon</option><option value="later">Closing last</option>
-            <option value="prize">Highest prize</option><option value="name">Name A–Z</option>
-          </select>
-        </label>
-      </div>
-    </div>
-    <div id="collection"></div>
-    <div id="active"></div>
-    <div id="grid" class="grid" aria-busy="true"></div>
-    <div id="history"></div>
-    <div class="more"><button class="ink-btn" id="more" hidden>Show more <i data-lucide="chevron-down"></i></button></div>
-    </div>
-    <footer>
-      <span>Listings via <a href="https://brabble.ai/hackathons" target="_blank" rel="noopener">Brabble</a>, <a href="https://hackathons.hackclub.com/" target="_blank" rel="noopener">Hack Club Hackathons</a> and official portals. Updates every 6 hours.</span>
-      <button id="backTop">Back to top <i data-lucide="arrow-up"></i></button>
-    </footer>
-  </section>
-</main>
+    </section>
+  </main>
+  <footer>
+    <p>From Unstop, Devfolio, <a href="https://brabble.ai/hackathons" target="_blank" rel="noopener">Brabble</a>, <a href="https://hackathons.hackclub.com/" target="_blank" rel="noopener">Hack Club</a> and more. Posters belong to their organizers.</p>
+    <button id="backTop">Back to top <i data-lucide="arrow-up"></i></button>
+  </footer>
+</div>
 <dialog id="panel" aria-labelledby="dialogTitle">
-  <div class="panel-bar"><h2 id="dialogTitle"></h2><button class="close" aria-label="Close"><i data-lucide="x"></i></button></div>
+  <div class="panel-bar"><h2 id="dialogTitle"></h2><button class="close square" aria-label="Close"><i data-lucide="x"></i></button></div>
   <div id="body"></div>
 </dialog>
+<dialog id="viewer" aria-label="Full-size poster"><button class="shut square" aria-label="Close poster"><i data-lucide="x"></i></button><img id="viewed" alt=""></dialog>
 <div id="toast" role="status"></div>
 </body></html>

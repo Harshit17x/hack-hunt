@@ -1,7 +1,7 @@
 import {readFileSync} from 'node:fs'
 import {monitor,fallbackNames,socialSources} from './monitors.js'
 import {load} from 'cheerio'
-import {cards,safeLink} from './collectors.js'
+import {cards,safeLink,hostName} from './collectors.js'
 import {discovery} from './discovery.js'
 import {targets} from './endpoints.js'
 
@@ -20,10 +20,10 @@ const clean=value=>String(value||'').replace(/\s+/g,' ').trim()
 const dayEnd=s=>new Date(Date.parse(s+' 23:59:59 GMT+0530')).toISOString()
 const launch=/hackathon|hackfest|buildathon|hackwithinfy|sparkathon|code for good|harbinger/i
 const old=/\b(winners?|shortlisted|selected teams|finalists?|results?|concludes?|past events|grand finale|202[0-5])\b/i
-const agency=/government of|ministry of|department of|sarkar|municipal corporation|government hackathon|\b(?:isro|uidai|bhashini|mygov|meity|smart india hackathon|national supercomputing mission|rbi|indiaai mission|public sector banks?)\b/i
+const agency=/government of|ministry of|department of|sarkar|municipal corporation|district administration|smart city mission|government hackathon|\b(?:isro|uidai|bhashini|mygov|meity|smart india hackathon|national supercomputing mission|rbi|startuptn|indiaai|aikosh|c-dac|nielit|indiaai mission|public sector banks?)\b/i
 const brand=/\b(odoo|infosys|hackwithinfy|jpmorgan|walmart|flipkart|hcltech|the hartford|fedex|moss inference|interloop consulting|times internet)\b/i
 export function assignCategory(row){
-  if(agency.test(row.org+' '+row.title))return 'Government'
+  if(agency.test(hostName(row.org)+' '+row.title))return 'Government'
   if(brand.test(row.org+' '+row.title))return 'Company'
   return row.category
 }
@@ -132,7 +132,7 @@ export function directoryPage(id,html,url,now=Date.now()){
 }
 
 export const newSources=Object.entries(targets).map(([id,url])=>[id,sourceName(id),url,(html,source)=>directoryPage(id,html,source)])
-const aliases={infosys:['infosys','infyUnstop','infyTalent'],gujarat:['gujarat','savliNews','savliReport'],brabble:['latest','online','offline','calendar'],unstop:['latest','online','offline','calendar'],hack2skill:['hack2skill','ownly','prp'],bhashini:['bhashini','nirman']}
+const aliases={infosys:['infosys','infyUnstop','infyTalent'],gujarat:['gujarat','savliNews','savliReport'],brabble:['latest','online','offline','calendar'],unstop:['unstopstates','latest','online','offline','calendar'],hack2skill:['hack2skill','ownly','prp'],bhashini:['bhashini','nirman']}
 // Historical evidence only. Never use a previous edition as a live registration.
 const reviewedHistory={
   gujarat:'Reviewed 18 Dec 2026 · Hack The Hurdle had an extended cutoff of 13 Dec 2026.',
@@ -160,7 +160,7 @@ export function coverage(state,events,now=Date.now()){
     const kind=fallback?'Fallback':manual?'Manual':main.error?'Unavailable':main.kind||(!records.length?'Pending':id==='unstop'?'Feed + pages':'Feed')
     const reason=fallback?'Official source unavailable ('+primary.reason+'). '+alternates.length+' fallback pages checked.':manual?'Search public announcements manually':main.reason||''
     const url=item.category==='Social'?socialSources.find(s=>s.id===id).url:
-      (feedPlatforms.includes(id)||id==='unstop'||id==='ksum'||id==='hc')?item.reference:targets[id]||item.url||main.url||item.reference
+      (feedPlatforms.includes(id)||id==='unstop'||id==='ksum'||id==='hc')?item.reference:targets[id]||item.home||item.url||main.url||item.reference
     return {...item,url,kind,reason,count:total,fallbacks:alternates.map(a=>a.url),checked:main.checked,success:main.success,excluded:main.excluded||[],history:primary.error?reviewedHistory[id]:undefined,leads:[...new Map([...(primary.leads||[]),...alternates.flatMap(a=>a.leads||[])].filter(l=>!l.expires || l.expires>now).map(l=>[l.url,l])).values()]}
   })
 }

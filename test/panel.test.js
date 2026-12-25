@@ -1,17 +1,17 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {formatTeam,nextRun,panel,report} from '../panel.js'
-import {sixHours,inspect} from '../links.js'
+import {refreshEvery,sixHours,inspect} from '../links.js'
 
 const now=Date.UTC(2026,11,18)
 const url='https://example.org/hack'
 const alternate={url:'https://forms.example.org/register',platform:'Forms'}
 const event={id:'example',platform:'Host',org:'Organizer',city:'Pune',title:'=Example',url,alternate,deadline:new Date(now+86400000).toISOString()}
 const state={latest:{rows:[event],success:now,checked:now}}
-test('the earliest partial cache controls the six-hour cycle, and empty or stale caches are due immediately',()=>{
+test('the earliest partial cache controls the half-hour cycle, and empty or stale caches are due immediately',()=>{
   assert.equal(nextRun({},now),now)
-  assert.equal(nextRun({...state,other:{checked:now+10}},now),now+6*3600*1000)
-  assert.ok(nextRun({old:{checked:now-sixHours-1}},now)<now)
+  assert.equal(nextRun({...state,other:{checked:now+10}},now),now+1800000)
+  assert.ok(nextRun({old:{checked:now-refreshEvery-1}},now)<now)
 })
 test('team sizes include ranges in organizer rules, individuals and fixed teams',()=>{
   const {details}=inspect({code:200,body:'Each team must consist of 4–6 members.',final:url},url)

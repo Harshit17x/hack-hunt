@@ -12,7 +12,7 @@ test('local read API works without login and rejects unknown sources and files',
   const {events,status,audit,last,next}=await (await get('/api/events')).json()
   assert.ok(Array.isArray(events) && status.length>=72 && status.some(s=>s.id==='hackindia'))
   assert.ok(audit.checked<=audit.total)
-  if(last)assert.equal(next-last,21600000)
+  if(last)assert.equal(next-last,1800000)
   const report=await get('/api/registration-links.csv')
   assert.match(report.headers.get('content-disposition'),/attachment/)
   assert.match(await report.text(),/Application page/)
@@ -22,12 +22,12 @@ test('local read API works without login and rejects unknown sources and files',
   assert.equal((await get('/.git/config')).status,404)
 })
 
-test('a six-hour tick refreshes listings and links even without a browser, with no overlapping cycles',async t=>{
-  const interval=6*60*60*1000
+test('a half-hour tick refreshes listings and checks due links even without a browser, with no overlapping cycles',async t=>{
+  const interval=30*60*1000
   t.mock.timers.enable({apis:['setTimeout','Date'],now:Date.UTC(2026,11,18)})
   const times=[],checks=[]
   const {server,refresh}=await app({
-    loadState:async()=>({}),loadChecks:async()=>({}),
+    loadState:async()=>({}),loadChecks:async()=>({}),loadPosters:async()=>({}),
     update:async force=>{assert.ok(force);times.push(Date.now());return {}},
     check:async(_,__,options)=>checks.push(options.force)
   })
@@ -43,5 +43,6 @@ test('a six-hour tick refreshes listings and links even without a browser, with 
   t.mock.timers.tick(interval)
   await refresh()
   assert.equal(times[2]-times[0],interval*2)
-  assert.deepEqual(checks,[true,true,true])
+  // Links are looked at every cycle, but only reopened when their own six hours are up.
+  assert.deepEqual(checks,[undefined,undefined,undefined])
 })

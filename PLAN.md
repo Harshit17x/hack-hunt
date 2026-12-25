@@ -45,7 +45,7 @@ An optional profile records student or professional status, course, graduation y
 2. **Extract and verify.** Store registration opening, closing, submission deadline and event dates separately. Preserve the stated time zone and show IST. If only a date is known, show “time unspecified”. Check for closed forms, cancellations and explicit extensions. Resolve conflicts using the latest official instructions or flag them for review.
 3. **Merge duplicate announcements.** Match source IDs and canonical registration URLs first. Then compare title, organiser, edition, city and dates. Retain all source links and avoid merging different years or regional rounds. Send ambiguous pairs to review.
 4. **Publish with the right action.** Require evidence of India scope and a usable official route. An event can be running while registration is closed, as [Devfolio's guide](https://guide.devfolio.co/docs/guide/participating-in-hackathons/hackathon-modes) explains. Keep unverified applications out of Open now.
-5. **Refresh and expire.** Refresh enabled feeds, notices and registration destinations every six hours while the local server runs. Daily discovery remains a future extension. Cache responses, slow down on rate limits and flag stale sources. Hide expired applications immediately by deadline. Reopen only after confirmation. A failed fetch must never delete a whole source's listings.
+5. **Refresh and expire.** Refresh enabled feeds and notices every 30 minutes, and registration destinations every six hours, while the local server runs. Daily discovery remains a future extension. Cache responses, slow down on rate limits and flag stale sources. Hide expired applications immediately by deadline. Reopen only after confirmation. A failed fetch must never delete a whole source's listings.
 
 ### Government examples for testing
 
@@ -57,7 +57,7 @@ An optional profile records student or professional status, course, graduation y
 
 ## 4. Build sequence
 
-The local implementation uses Node.js, a JavaScript interface and persistent JSON caches. Its six-hour timer runs in the same process as the server. The original roadmap below includes future work such as alerts and broader discovery.
+The local implementation uses Node.js, a JavaScript interface and persistent JSON caches. Its 30-minute timer runs in the same process as the server. The original roadmap below includes future work such as alerts and broader discovery.
 
 | Stage | Deliverable | Ready when |
 | --- | --- | --- |

@@ -22,7 +22,6 @@
   {"id":"nsmhub","name":"National Supercomputing Mission notices","url":"https://nsmindia.in/category/hrd/","category":"Government portals"},
   {"id":"iitmadras","name":"IIT Madras · Road Safety","url":"https://coers.iitm.ac.in/road-safety-hackathon-2027/","category":"Campus"},
   {"id":"nit","name":"NIT Calicut · RCAI 2027","url":"https://rcai2027.nitc.ac.in/hackathon.php","category":"Campus"},
-  {"id":"techsnap","name":"Techsnap","url":"https://techsnap.in/hackathons","category":"Listing sites"},
   {"id":"devsafar","name":"DevSafar","url":"https://www.devsafar.app/hackathons/in-india","category":"Listing sites"},
   {"id":"contesthunt","name":"ContestHunt","url":"https://contesthunt.in/hackathons/devfolio","category":"Listing sites"},
   {"id":"ea","name":"EventNews India","url":"https://eventnews.in/event-type/hackathon","category":"Listing sites"},
@@ -35,5 +34,18 @@
   {"id":"ssip","name":"SSIP Gujarat · Hackathons","url":"https://www.ssipgujarat.in/hackathon.php","category":"Government portals"},
   {"id":"lokguj","name":"Lokmanya TechFest · GUJCOST","url":"https://internshala.com/competitions/lokmanya-techfest-2027-hackathon/","category":"Programmes"},
   {"id":"tncop","name":"Tamil Nadu Police · Eventopia","url":"https://eventopia.in/event/tn-police-hackathon-2026-2027-01-29-r04","category":"Programmes"},
-  {"id":"dotsurat","name":"SVNIT Surat · DotSlash","url":"https://hackatdotslash.co.in/","category":"Campus"}
+  {"id":"dotsurat","name":"SVNIT Surat · DotSlash","url":"https://hackatdotslash.co.in/","category":"Campus"},
+  {"id":"unstopstates","name":"Unstop · every state","url":"https://unstop.com/api/public/opportunity/search-result?opportunity=hackathons&page=1&per_page=50&oppstatus=open","home":"https://unstop.com/hackathons","category":"Listing sites"},
+  {"id":"knowafest","name":"KnowAFest · state-wise hackathons","url":"https://www.knowafest.com/events?category=Hackathons&country=India&event_status=upcoming","category":"Listing sites"},
+  {"id":"devfolioapi","name":"Devfolio · open and upcoming","url":"https://api.devfolio.co/api/hackathons?filter=application_open&page=1","home":"https://devfolio.co/hackathons","category":"Listing sites"},
+  {"id":"lumaindia","name":"Luma · hackathons in India","url":"https://api.lu.ma/discover/get-paginated-events?pagination_limit=50&query=hackathon","home":"https://luma.com/discover","category":"Listing sites"},
+  {"id":"eventopia","name":"Eventopia · campus hackathons","url":"https://eventopia.in/sitemap.xml","home":"https://eventopia.in/browse","category":"Listing sites"},
+  {"id":"reskilll","name":"Reskilll","url":"https://reskilll.com/discover","category":"Listing sites"},
+  {"id":"whereuelevate","name":"Where U Elevate","url":"https://whereuelevate.com/drills","category":"Listing sites"},
+  {"id":"hackerearthlive","name":"HackerEarth · live hackathons","url":"https://www.hackerearth.com/chrome-extension/events/","home":"https://www.hackerearth.com/challenges/hackathon/","category":"Listing sites"},
+  {"id":"odoo","name":"Odoo India hackathons","url":"https://hackathon.odoo.com/events","category":"Programmes"},
+  {"id":"aikosh","name":"IndiaAI · AIKosh competitions","url":"https://aikosh.indiaai.gov.in/home/competitions/all","category":"Government portals"},
+  {"id":"internshalagov","name":"Government contests · Internshala","url":"https://internshala.com/competitions/contests/","category":"Government portals"},
+  {"id":"startupgrants","name":"Government challenges · StartupGrants India","url":"https://www.startupgrantsindia.com/api/sitemap/fresh","home":"https://www.startupgrantsindia.com/competitions","category":"Government portals"},
+  {"id":"techsnap","name":"Techsnap","url":"https://techsnap.in/hackathons/open-now","home":"https://techsnap.in/hackathons","category":"Listing sites"}
 ]

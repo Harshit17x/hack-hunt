@@ -6,8 +6,10 @@ import {setTimeout as wait} from 'node:timers/promises'
 import {load} from 'cheerio'
 import {inspectDisplay} from './dynamic.js'
 import {renderable,rendered} from './render.js'
-import {unstopDetails} from './collectors.js'
+import {safeLink,unstopDetails} from './collectors.js'
 
+// Listings are read every half hour. A registration link is opened again every six hours.
+export const refreshEvery=30*60_000
 export const sixHours=6*3600_000
 const restricted=new BlockList()
 for(const subnet of ['0.0.0.0/8','10.0.0.0/8','100.64.0.0/10','127.0.0.0/8','169.254.0.0/16','172.16.0.0/12','192.0.0.0/24','192.0.2.0/24','192.88.99.0/24','192.168.0.0/16','198.18.0.0/15','198.51.100.0/24','203.0.113.0/24','224.0.0.0/3']){
@@ -18,13 +20,13 @@ export const publicAddress = ip=>isIP(ip)===4&&!restricted.check(ip)
 const short = s=>String(s||'').replace(/\s+/g,' ').trim()
 
 // Check the destination at every hop, and pin the validated public IPv4 address to this connection.
-async function readPage(url,method){
+async function readPage(url,method,{limit=5*1024*1024,binary=false,accept='text/html,application/json,application/xml,*/*'}={}){
   if(url.protocol!=='https:'||url.port||url.username||url.password||isIP(url.hostname)||!url.hostname.includes('.')||/(^|\.)(linkedin\.com|localhost|local|internal)\.?$/i.test(url.hostname))throw Error('Unsupported destination')
   const {address}=await lookup(url.hostname,{family:4})
   if(!publicAddress(address))throw Error('Nonpublic destination')
   return new Promise((resolve,reject)=>{
     const req=request(url,{method,agent:false,family:4,lookup:(_host,_options,cb)=>cb(null,address,4),
-      signal:AbortSignal.timeout(15000),headers:{'user-agent':'HackHuntIndia/1.1 (public listing link check)','accept':'text/html,application/json,application/xml,*/*'}},res=>{
+      signal:AbortSignal.timeout(15000),headers:{'user-agent':'HackHuntIndia/1.1 (public listing link check)',accept}},res=>{
       const {statusCode:code,headers}=res
       const finish=(body='')=>resolve({code,location:headers.location,body})
       if(method==='HEAD'||code>=300){finish();res.destroy();return}
@@ -33,10 +35,10 @@ async function readPage(url,method){
       res.on('error',reject)
       res.on('data',buf=>{
         size+=buf.length
-        if(size>5*1024*1024){reject(Error('Response too large'));res.destroy();return}
+        if(size>limit){reject(Error('Response too large'));res.destroy();return}
         chunks.push(buf)
       })
-      res.on('end',()=>finish(Buffer.concat(chunks).toString('utf8')))
+      res.on('end',()=>finish(binary?Buffer.concat(chunks):Buffer.concat(chunks).toString('utf8')))
     })
     req.on('error',reject)
     req.end()
@@ -64,6 +66,18 @@ export async function visit(raw,method='GET',reader=readPage){
   throw Error('Redirect loop')
 }
 
+// Posters use the same address checks as pages, at every redirect.
+export async function readImage(raw){
+  let url=new URL(raw)
+  for(let hop=0;hop<4;hop++){
+    const {code,location,body}=await readPage(url,'GET',{limit:15*1024*1024,binary:true,accept:'image/webp,image/png,image/jpeg,image/*'})
+    if([301,302,303,307,308].includes(code)&&location){url=new URL(location,url);continue}
+    if(code!==200)throw Error('HTTP '+code)
+    return body
+  }
+  throw Error('Redirect loop')
+}
+
 export function inspect({code,body='',final,method},original){
   const result={code,final,state:'reached',reason:'Page responded'}
   const flag=(state,reason)=>({...result,state,reason})
@@ -79,16 +93,19 @@ export function inspect({code,body='',final,method},original){
   const $=load(body)
   const nextData=$('#__NEXT_DATA__').text()
   const title=short($('title').first().text())
+  const share=$('meta[property="og:image"],meta[name="twitter:image"]').first().attr('content')
   $('script,style,noscript').remove()
   const text=short($('body').text())
   if(/404( page)? (error|not found)|page (?:not found|does not exist)|^not found$/i.test(title))return flag('broken','Missing event page')
   if(/just a moment|request rejected|access denied|captcha|attention required|verify (?:that )?you are human/i.test(title+' '+text.slice(0,200)))return flag('blocked','Browser verification required')
   if(/(?:is )?no longer accepting responses|this form (?:is |has been )?(?:closed|disabled)|entries are closed|registration limit reached|all spots (?:are )?filled/i.test(text))return flag('closed','Form is closed or full')
-  if(/(?:this form|this event|registrations?|applications?) (?:has |have |is |are )?(?:now )?(?:closed|ended|over|expired|no longer accepting)/i.test(text.slice(0,3200))){
+  if(/(?:this form|this event|registrations?|applications?) (?:has |have |is |are )?(?:now )?(?:closed|ended|over|expired|no longer accepting)\b/i.test(text.slice(0,3200))){
     return flag('closed','Registration appears closed')
   }
   if(!text && !$('form').length)return flag('unknown','Requires JavaScript')
   const details={}
+  try{details.poster=safeLink(new URL(share,url).href)}catch{ /* No share image on this page. */ }
+  if(!share||!details.poster)delete details.poster
   details.team=short($('p,dt').filter((_,el)=>short($(el).text()).toLowerCase()==='team size').first().next().text())
   if(!details.team)details.team=text.match(/team size\s*:?\s*((?:\d{1,2}\s*(?:-|–|to)\s*)?\d{1,2}\b|individual|solo)/i)?.[1]
   if(!details.team)details.team=text.match(/team must (?:consist of|have)\s*(\d{1,2}\s*(?:–|-|to)\s*\d{1,2})/i)?.[1]
@@ -113,6 +130,7 @@ export function inspect({code,body='',final,method},original){
     if(end<=Date.now())return flag('closed','Devfolio registration ended')
     if(start>Date.now())return flag('upcoming','Devfolio registration has not started')
     if(Number.isFinite(end))Object.assign(details,{deadline:new Date(end).toISOString(),dateOnly:false})
+    if(safeLink(event.cover_img))details.poster=safeLink(event.cover_img)
     if(event.team_min&&event.team_max)details.team=event.team_min===event.team_max?String(event.team_min):event.team_min+'–'+event.team_max
     if(start<=Date.now()&&end>Date.now()&&hasButton('button[id$="-apply-button"]',/^apply now$/i))
       return flag('action','Devfolio registration window active and Apply now enabled')

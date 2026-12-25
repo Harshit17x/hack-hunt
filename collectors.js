@@ -18,6 +18,9 @@ const campus = /\b(university|colleges?|iit\w*|iiit\w*|nit\w*|institute|school|p
 const govt = /\b(government of|govt\.? of|ministry of|department of|isro|meity|mygov|bhashini|municipal corporation|indiaai mission|national informatics centre)\b/i
 const reject = /\b(quiz|ideathon|aptitude test|capture the flag|ctf|cryptic hunt|market simulation|coding contest|coding competition|debugging contest|code wars|sql mania|olympiad|webinar|robo race|drone soccer|robowars|treasure hunt|trading competition)\b/i
 
+// A university's own “Department of Computer Science” is not a government department.
+export const hostName = org => campus.test(org||'') || /\bacademy\b/i.test(org||'') ? String(org).replace(/\bdepartment of\b/gi, '') : String(org||'')
+
 export function platformListing(raw) {
   const {title, org, platform, mode, city, url} = raw
   if (!title || !org || !platform || !safeLink(url) || !Number.isFinite(Date.parse(raw.deadline))) return
@@ -30,7 +33,7 @@ export function platformListing(raw) {
     if (!places.test(title) && !localCohort && !govt.test(org)) return
     if (/\b(global|worldwide|international)\b/i.test(title) && !/india (track|chapter|edition)/i.test(title)) return
   } else if (!places.test(city)) return
-  const category = govt.test(org) ? 'Government' : campus.test(org) ? 'College' :
+  const category = govt.test(hostName(org)) ? 'Government' : campus.test(org) ? 'College' :
     /\b(ltd|limited|pvt|technologies|inc|solutions|corp|labs|private|consulting|moss)\b/i.test(org) ? 'Company' : 'Other'
   return {
     id: raw.id, title: clean(title), org: clean(org), category, platform, mode,
@@ -164,6 +167,10 @@ export function unstopDetails(html) {
   const match = close.match(/^(\d+ \w+)'(\d\d), (\d+:\d+ [AP]M) IST$/)
   const deadline = match && new Date(match[1]+' 20'+match[2]+' '+match[3]+' GMT+0530').toISOString()
   const closed = /(?:registration|applications?) (?:are |is )?closed/i.test(clean($('.reg_box').first().text()))
+  // The event's own banner is the one drawn at 700x400. Smaller ones on the page advertise other events.
+  // Unstop draws a plain title card (lambda-pdfs) when the organizer has not uploaded a banner. Keep uploads only.
+  const banner=$('[src*="/uploads/images/opportunity/"][src*="d=700x400"]').first().attr('src')
+  const poster=safeLink(banner?.split('?')[0])
   const stages=$('.round-info h3').toArray().map(el=>clean($(el).text())).filter(t=>t&&t.length<=90).slice(0,6)
   const dates=$('.dates_box li').toArray().flatMap(el=>{
     const name=clean($(el).find('span').first().text()),date=clean($(el).find('strong').first().text())
@@ -171,5 +178,5 @@ export function unstopDetails(html) {
   }).slice(0,6)
   const topics=['Machine Learning','AI','Healthcare','Agriculture','Education','Robotics','Blockchain','Cybersecurity','FinTech','IoT','Sustainability','Web3','Open Innovation'].filter(t=>new RegExp('\\b'+t+'\\b','i').test(detail)).slice(0,5)
   const extras={...(stages.length?{stages}:{}),...(dates.length?{dates}:{}),...(topics.length?{topics}:{})}
-  return Object.fromEntries(Object.entries({team,eligibility,prize,official,deadline,closed,...extras}).filter(([,v])=>v))
+  return Object.fromEntries(Object.entries({team,eligibility,prize,official,deadline,closed,poster,...extras}).filter(([,v])=>v))
 }

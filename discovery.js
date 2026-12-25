@@ -2,7 +2,7 @@ import {execFile} from 'node:child_process'
 import {readFileSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
 import {promisify} from 'node:util'
-import {sixHours} from './links.js'
+import {refreshEvery} from './links.js'
 
 const local=path=>fileURLToPath(new URL(path,import.meta.url))
 export const discovery=JSON.parse(readFileSync(local('./scrapy-sources.json'),'utf8'))
@@ -10,7 +10,7 @@ export const discoveryIds=new Set(discovery.map(s=>s.id))
 
 async function crawl(ids){
   const {stdout}=await promisify(execFile)(local('./.venv/bin/python'),[local('./india_spider.py'),...ids],
-    {timeout:210000,killSignal:'SIGKILL',maxBuffer:4*1024*1024})
+    {timeout:900000,killSignal:'SIGKILL',maxBuffer:12*1024*1024})
   return JSON.parse(stdout)
 }
 
@@ -18,7 +18,7 @@ export async function discover(previous,now,force=false,run=crawl){
   const updates={}, pending=[]
   for(const source of discovery){
     const before=previous[source.id]
-    if(!force && before?.url===source.url && (now-before.checked<600000 || (!before.error && now-before.success<sixHours))){
+    if(!force && before?.url===source.url && (now-before.checked<600000 || (!before.error && now-before.success<refreshEvery))){
       updates[source.id]=before
     }else pending.push(source)
   }

@@ -7,7 +7,8 @@ import {targets} from './endpoints.js'
 import {publicPage} from './access.js'
 import {publicMentions,socialUpdates,socialSources} from './monitors.js'
 import {collectDynamic} from './dynamic.js'
-import {sixHours} from './links.js'
+import {refreshEvery} from './links.js'
+import {regionOf} from './programmes.js'
 
 // The source registry is fixed. Registration destinations have their own restricted link checker.
 export const sources = [
@@ -48,7 +49,7 @@ export async function collect(previous, fetchText=download, now=Date.now(),force
    for(const [index,[id,name,url,parser]] of pending){
     if(discoveryIds.has(id))continue
     const before = previous[id]
-    if (!force && before && (fetchText!==download||before.mentions||before.kind==='Directory'||before.error) && (now - before.checked < 10*60_000 || (!before.error && now-before.success < sixHours)) && (!before.url || before.url===url)) {
+    if (!force && before && (fetchText!==download||before.mentions||before.kind==='Directory'||before.error) && (now - before.checked < 10*60_000 || (!before.error && now-before.success < refreshEvery)) && (!before.url || before.url===url)) {
       updated[id] = before
       continue
     }
@@ -73,34 +74,76 @@ export async function collect(previous, fetchText=download, now=Date.now(),force
   const [extra]=await Promise.all([spider,...Array.from({length:6},worker)])
   Object.assign(updated,extra)
   if(fetchText===download){
-    if(force || socialSources.some(({id})=>!previous[id]?.url || previous[id].error || now-previous[id].checked>=sixHours)){
+    if(force || socialSources.some(({id})=>!previous[id]?.url || previous[id].error || now-previous[id].checked>=refreshEvery)){
       Object.assign(updated,await socialUpdates(Object.values(updated),now))
     }else for(const {id} of socialSources)updated[id]=previous[id]
   }
   return updated
 }
 
+// Facts a later source may add to a listing found earlier, never replacing what is there.
+const extras=['poster','team','prize','fee','eligibility','venue','brief','topics','eventDates','official']
+function complete(existing,row){
+  for(const key of extras)if(!existing[key]?.length&&row[key]?.length)existing[key]=row[key]
+  if(row.listed)existing.listed=true
+  if(existing.mode==='Check rules'&&row.mode!=='Check rules')existing.mode=row.mode
+  if(/^Listed on /.test(existing.org)&&!/^Listed on /.test(row.org))existing.org=row.org
+  if(existing.mode!=='Online'){
+    if(!existing.city&&row.city)existing.city=row.city
+    if(!existing.region&&row.region)existing.region=row.region
+  }
+}
+const plainName=/^(?:the|ai|national|international|level|online|offline|innovation|hours?|\d+)*(?:hack|code|build)athon(?:20\d\d|2k\d\d|\d\d)?$/
+const capital=/\b(?:delhi|noida|ghaziabad|gurugram|gurgaon|faridabad)\b/i
 const normalized = value => value.toLowerCase().replace(/[^\p{L}\d]/gu, '')
 export function results(state, now=Date.now()) {
   const events = new Map()
   const identities = new Map()
+  const titles = new Map()
   const status = sources.map(([id,name,url])=>{
     const snapshot = state[id]
     const active = (snapshot?.rows || []).map(row => row.source===brabble ? platformListing(row) : row)
       .filter(row => row && Date.parse(row.deadline || row.until) > now)
     for (const row of active) {
       const link = new URL(row.url)
-      const route = link.origin + link.pathname.replace(/\/+$/,'') + (link.searchParams.has('id') ? '?id='+link.searchParams.get('id') : '')
-      const identity = [normalized(row.title),normalized(row.org),normalized(row.city),row.deadline || row.until].join('/')
+      // Brabble's short link and Unstop's own page both end in Unstop's number for the event.
+      const number = /^(?:www\.)?unstop\.com$/.test(link.hostname) ? link.pathname.match(/-(\d{6,8})\/?$/) :
+        link.hostname==='brabble.ai' ? link.pathname.match(/^\/s\/unstop-(\d+)$/) : null
+      const route = number ? 'unstop/'+number[1] : link.origin + link.pathname.replace(/\/+$/,'') + (link.searchParams.has('id') ? '?id='+link.searchParams.get('id') : '')
+      const identity = [normalized(row.title.replace(/\b20\d\d\b/g,'')),normalized(row.org),normalized(row.city),(row.deadline || row.until).slice(0,10)].join('/')
       const edition = row.title.split(':')[0].trim()
       const editionKey = /\bedition\b/i.test(edition) && edition.length>20 ? normalized(edition)+row.deadline?.slice(0,10) : ''
-      const titleKey=normalized(row.title)
-      const sameTitle=titleKey.length>=12 && discoveryIds.has(id) ? events.get(identities.get(titleKey)) : null
+      // “NSM – AI for Science Hackathon” is “AI for Science Hackathon” with the host's initials in front.
+      const spelling=title=>normalized(title.replace(/^[A-Z]{2,6}\s*[–—:|-]\s+(?=.{12})/,'').replace(/\s&\s/g,' and ').replace(/(\d)\.0\b/g,'$1').replace(/[’'](\d\d)\b|(?<=\s)(2[6-9])$/g,(_,a,b)=>'20'+(a||b)))
+      const titleKey=spelling(row.title)
+      // “DotSlash 10.0 – Beyond the Binary” and “DotSlash 10.0” share a name before the first break.
+      // The same goes for “CodeSpark India 2027 National Level Hackathon” and “CodeSpark India 2027 – …”.
+      const head=row.title.split(/\s[|–—-]\s|\s?:\s|\s?\(/)[0],short=spelling(head.split(/\s(?:national|state)[- ]level\b/i)[0])
+      const name=short.length>=6?short:spelling(head),undated=name.replace(/20\d\d$/,'')
+      const nameKey=undated.length>=6 && !plainName.test(undated) ? undated : name
+      const sameTitle=titleKey.length>=12 && !plainName.test(titleKey) && discoveryIds.has(id) ? events.get(identities.get(titleKey)) : null
+      // A short name such as “Hack 2027” is the same event only on another site and in the same state,
+      // or, when one site gives no venue, with the same closing day.
+      const place=regionOf(row)
+      const alike=other=>{
+        if(other.platform===row.platform)return false
+        const there=regionOf(other)
+        const sameDay=!!row.deadline&&!!other.deadline&&Math.abs(Date.parse(row.deadline)-Date.parse(other.deadline))<64800000
+        // One site files a Ghaziabad or Gurugram college under its state, and another under Delhi NCR.
+        return place&&there ? place===there||capital.test(row.city)&&capital.test(other.city) : sameDay
+      }
+      const twin=discoveryIds.has(id) && nameKey.length>=6 && !plainName.test(nameKey) &&
+        (titles.get(nameKey)||[]).find(key=>alike(events.get(key)))
       const sameEdition=sameTitle && (!row.deadline || !sameTitle.deadline || row.deadline.slice(0,10)===sameTitle.deadline.slice(0,10))
-      const key = identities.get(route) || identities.get(identity) || identities.get(editionKey) || (sameEdition && sameTitle.id) || row.id
+      const key = identities.get(route) || identities.get(identity) || identities.get(editionKey) || (sameEdition && sameTitle.id) || twin || row.id
       const existing = events.get(key)
       if(existing && discoveryIds.has(id)){
-        if(!existing.team && row.team)existing.team=row.team
+        complete(existing,row)
+        // Brabble links through its own page. Prefer the host's address once a feed supplies it.
+        if(existing.platform===row.platform && new URL(existing.url).hostname==='brabble.ai' && link.hostname!=='brabble.ai'){
+          existing.url=row.url
+          if(row.deadline)Object.assign(existing,{deadline:row.deadline,dateOnly:row.dateOnly})
+        }
         if(!existing.alternate && existing.platform!==row.platform && !identities.has(route)){
           existing.alternate={url:row.url,platform:row.platform}
         }
@@ -116,6 +159,7 @@ export function results(state, now=Date.now()) {
       }
       if (editionKey) identities.set(editionKey,key)
       identities.set(titleKey,key)
+      titles.set(nameKey,[...(titles.get(nameKey)||[]),key])
       identities.set(route,key)
       identities.set(identity,key)
     }

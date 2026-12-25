@@ -1,7 +1,8 @@
 import {enrich,history} from './programmes.js'
 import {coverage} from './directory.js'
 import {results} from './scraper.js'
-import {sixHours} from './links.js'
+import {refreshEvery,sixHours} from './links.js'
+import {posterFor,usable} from './posters.js'
 
 export function formatTeam(value){
   if(!value)return ''
@@ -10,7 +11,7 @@ export function formatTeam(value){
 }
 export function nextRun(state,now=Date.now()){
   const times=Object.values(state).map(s=>s.checked).filter(Number.isFinite)
-  return times.length?Math.min(...times)+sixHours:now
+  return times.length?Math.min(...times)+refreshEvery:now
 }
 function checkFor(row,checks,now){
   const {state='pending',checked,code,reason='Awaiting check'}=checks[row.url]||{}
@@ -33,17 +34,22 @@ export function availability(row,now=Date.now()){
     case 'listed':return 'Registration listed'
     case 'signin':return 'Sign-in required'
     case 'upcoming':return 'Opens later'
-    case 'pending':return 'Checking'
+    case 'pending':case 'stale':case 'unknown':case 'reached':case 'blocked':
+      // The platform's own feed shows registration open, even when its page could not be tested.
+      if(row.listed&&!step)return 'Registration listed'
+      return evidence.state==='pending'?'Checking':'Check manually'
     default:return 'Check manually'
   }
 }
-export function panel(state,checks,now=Date.now()){
+export function panel(state,checks,now=Date.now(),posters={}){
   const data=results(state,now)
   const events=[],links=[]
   for(const item of data.events){
     const primary=checkFor(item,checks,now)
     const alt=item.alternate
-    const row=enrich({...item,...checks[item.url]?.details,check:primary})
+    const details=checks[item.url]?.details
+    const row=enrich({...item,...details,check:primary})
+    row.artwork=[item.poster,details?.poster,checks[alt?.url]?.details?.poster].filter(usable)
     if(new URL(row.url).hostname==='form.jotform.com')row.platform='Jotform'
     row.team=formatTeam(row.team)
     if(alt)row.alternate={...alt,check:checkFor(alt,checks,now)}
@@ -64,6 +70,18 @@ export function panel(state,checks,now=Date.now()){
     }
     events.push(row)
   }
+  // Artwork shared by several unrelated events is a site banner, not a poster.
+  const shared=new Map()
+  for(const e of events)for(const url of new Set(e.artwork))shared.set(url,(shared.get(url)||new Set()).add(e.title))
+  const wanted=new Set()
+  for(const e of events){
+    const own=e.artwork.filter(url=>shared.get(url).size<4)
+    own.forEach(url=>wanted.add(url))
+    const found=own.map(url=>posterFor(url,posters)).find(Boolean)
+    delete e.artwork
+    delete e.poster
+    if(found)e.poster=found
+  }
   const audit={total:links.length,checked:links.filter(l=>l.checked).length,counts:{}}
   for(const link of links)audit.counts[link.state]=(audit.counts[link.state]||0)+1
   const status=coverage(state,events,now)
@@ -75,7 +93,7 @@ export function panel(state,checks,now=Date.now()){
       archived.push({title:item.name,url:item.url,org:source.name,note:item.reason})
     }
   }
-  return {events,links,audit,status,archived}
+  return {events,links,audit,status,archived,artwork:[...wanted]}
 }
 
 export function csv(lines){

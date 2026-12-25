@@ -1,19 +1,7 @@
 // Map only a stated venue to a region. Remote host names and eligibility are separate.
-const places={
-  Gujarat:'ahmedabad|surat|vadodara|baroda|gandhinagar|rajkot|anand|bhavnagar|jamnagar|nadiad|kutch|mehsana',
-  Maharashtra:'mumbai|nagpur|pune|thane|amravati|karjat|sangli|kharghar|vashi|wardha|nashik',
-  'Madhya Pradesh':'indore|bhopal|ujjain|gwalior|vidisha',
-  'Tamil Nadu':'chennai|coimbatore|madurai|thiruvallur|vellore|tiruchirappalli|erode',
-  'Uttar Pradesh':'lucknow|noida|kanpur|gorakhpur|varanasi|mathura|prayagraj|meerut|ghaziabad',
-  'Andhra Pradesh':'bhimavaram|vijayawada|tirupati|visakhapatnam|guntur',
-  'West Bengal':'kolkata|kalyani|kharagpur|bidhannagar|durgapur|siliguri',
-  Karnataka:'bengaluru|bangalore|mysore|mysuru|mangaluru|hubli',
-  Kerala:'thrissur|kochi|kozhikode|thiruvananthapuram|calicut',
-  Delhi:'new delhi|pitampura',Punjab:'rajpura|patiala|mohali',Haryana:'gurgaon|gurugram|faridabad',
-  Telangana:'hyderabad|sangareddi|sangareddy|warangal',Rajasthan:'jaipur|jodhpur|udaipur',
-  Odisha:'raurkela|rourkela|bhubaneswar',Goa:'sanquelim|panaji',Bihar:'patna',Chhattisgarh:'raipur|bhilai',
-  Assam:'guwahati',Uttarakhand:'dehradun|roorkee',Jharkhand:'ranchi',Chandigarh:'chandigarh'
-}
+import {readFileSync} from 'node:fs'
+// Every state and union territory, with the cities most often named as venues. Shared with the Scrapy spider.
+const places=JSON.parse(readFileSync(new URL('./states.json',import.meta.url),'utf8'))
 const venues=Object.entries(places).map(([name,cities])=>[name,new RegExp('\\b('+name+'|'+cities+')\\b','i')])
 
 // Edition-specific details from the linked public calls, reviewed 18 Dec 2026.
@@ -40,6 +28,18 @@ const programmes={
     brief:'Develop language technology for Bhojpuri, Braj, Bundelkhandi or Awadhi.',
     steps:'Register with a proposal. Shortlisted teams benchmark existing models and prepare language data for validation.'
   },
+  // Gujarat SpaceTech Hackathon
+  'in-822cc1351fbf74f37e':{agency:'Gujarat State Electronics Mission · Department of Science & Technology',region:'Gujarat',prize:'₹56 lakh pool',
+    eligibility:'Registered startups, MSMEs and companies.',
+    brief:'Use satellite and location data to solve one of seven problems set by Gujarat departments, from wheat yield to flood simulation.',
+    steps:'Submit the finished solution by the last date, not only a registration. The award finals are planned for 10 January 2027.'},
+  // Cyber Security Innovation Challenge 2.0
+  'in-75dfb5d743bb3dad26':{agency:'MeitY · Information Security Education and Awareness, with DSCI and C-DAC Hyderabad',
+    official:'https://www.dsci.in/content/cyber-security-innovation-challenge-2.0',
+    eligibility:'Indian citizens aged 26 or under who study for a Bachelor’s or Master’s degree, and eligible early-stage innovators.'},
+  // CATCH 2.0
+  'in-466de75eb246c103b0':{eligibility:'Registered Indian startups, companies, academic institutions, non-profits and hospitals. Individuals and unregistered teams cannot apply.',
+    steps:'Solutions must already be at technology readiness level 5 or above. Up to 10 teams receive a pilot grant.'},
   mp:{agency:'Government of Madhya Pradesh',region:'Madhya Pradesh',brief:'Propose a solution for mobility, safety, sanitation or logistics at Simhasth 2028 in Ujjain.'},
   'nsm-science-2027':{agency:'National Supercomputing Mission',brief:'Apply machine learning to a scientific or engineering problem. Shortlisted teams present their work at C-DAC in Pune.'},
   'unstop-1843198':{official:'https://www.scetathon.com/',eventDates:'29–30 January 2027',
@@ -48,10 +48,12 @@ const programmes={
     steps:'Select a published problem, register on Unstop and submit your idea using the official template and a short video. Only finalists pay the team fee.'}
 }
 
+export const regionOf=row=>row.region||venues.find(([,pattern])=>pattern.test(row.city||''))?.[0]||''
+
 export function enrich(event){
   const known=Object.hasOwn(programmes,event.id)?programmes[event.id]:{}
   const row={...event,...known}
-  if(!row.region && row.mode!=='Online')row.region=venues.find(([,pattern])=>pattern.test(row.city||''))?.[0]||''
+  if(row.mode!=='Online')row.region=regionOf(row)
   if(row.category==='Government')row.governmentRole='Government-led'
   if(row.source==='https://junction2027.aidnagpur.in/'){
     row.governmentRole='Public-sector partner'
