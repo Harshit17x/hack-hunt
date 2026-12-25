@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import { del, head, list, put } from '@vercel/blob'
+import { BlobNotFoundError, del, head, list, put } from '@vercel/blob'
 import { hasBlobAuth } from './lib/blob-store.js'
 import { readImage, readLinks } from './links.js'
 import { panel } from './panel.js'
@@ -33,7 +33,7 @@ async function blobExists(pathname, headFn = head) {
     await headFn(pathname)
     return true
   } catch (error) {
-    if (error?.name === 'BlobNotFoundError') return false
+    if (error instanceof BlobNotFoundError || error?.name === 'BlobNotFoundError') return false
     throw error
   }
 }

@@ -3,6 +3,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
+import { BlobNotFoundError } from '@vercel/blob'
 import { GET as eventsGet } from '../api/events.js'
 import { handlePosterGet } from '../api/posters.js'
 import { GET as linksCsvGet } from '../api/registration-links.js'
@@ -116,9 +117,7 @@ test('seedBlob skips when already seeded unless forced, and uploads posters + sa
     encodeImage: async () => ({ thumb: Buffer.from('t'), full: Buffer.from('f') }),
     blobApi: {
       head: async () => {
-        const err = new Error('not found')
-        err.name = 'BlobNotFoundError'
-        throw err
+        throw new BlobNotFoundError()
       },
       list: async () => ({ blobs: [], hasMore: false }),
       put: async (path, body) => puts.set(path, body),
