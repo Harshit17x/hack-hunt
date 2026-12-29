@@ -58,7 +58,7 @@ test('createSnapshot exports active poster entries and strips missing posters cl
   const { payload, csv, posterEntries } = createSnapshot(state, checks, posters, now)
   assert.equal(payload.events.length, 2)
   assert.equal(payload.last, now - 60_000)
-  assert.equal(payload.next, now - 60_000 + 6 * 3600_000)
+  assert.equal(payload.next, now - 60_000 + 3600_000)
   assert.deepEqual(posterEntries, [{ id, url: posterUrl }])
   assert.match(csv, /Kerala Buildathon/)
 

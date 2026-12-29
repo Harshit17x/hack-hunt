@@ -4,7 +4,8 @@ import { readCache } from './scraper.js'
 import { readLinks } from './links.js'
 import { posterId, readPosters } from './posters.js'
 
-const sixHours = 6 * 3600_000
+/** How often the scheduled GitHub Action publishes a new snapshot. */
+const publishEvery = 3600_000
 
 /** Build serializable API, CSV, and active poster metadata from local caches. */
 export function createSnapshot(state, checks, posters, now = Date.now()) {
@@ -14,7 +15,7 @@ export function createSnapshot(state, checks, posters, now = Date.now()) {
   const payload = {
     ...listing,
     last,
-    next: last + sixHours,
+    next: last + publishEvery,
     refreshError: '',
     refreshing: false,
   }
