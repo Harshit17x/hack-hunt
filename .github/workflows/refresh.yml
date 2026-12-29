@@ -60,6 +60,9 @@ jobs:
       - name: Install Playwright Chromium
         run: npx playwright-core install chromium --with-deps
 
+      - name: Allow the Chromium sandbox on Ubuntu
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
       - name: Scrape sources
         run: npm run scrape
 
