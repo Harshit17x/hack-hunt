@@ -444,7 +444,7 @@ function sourcesPanel(){
   }[k]||k)).join(' · '):''
   const unavailable=failed.length?fold('Unavailable now <span>'+failed.length+'</span>',failed.map(s=>'<p>'+esc(s.name)+' <small>'+esc(s.reason)+'</small></p>').join('')):''
   const schedule=offline?'Local server unavailable':!last?'Waiting for the first update':(loading?'Updating…':'Last cycle · '+full(last))+'<br>Next refresh · '+full(next)
-  openPanel('sources','Sources','<div class="schedule"><span>'+icon('refresh-cw')+'</span><div><b>Every 30 minutes</b><p>'+schedule+'</p></div></div>'+
+  openPanel('sources','Sources','<div class="schedule"><span>'+icon('refresh-cw')+'</span><div><b>'+(next-last>45*60_000?'Every hour':'Every 30 minutes')+'</b><p>'+schedule+'</p></div></div>'+
     '<div class="tally"><p><b>'+events.filter(active).length+'</b>hackathons</p><p><b>'+status.length+'</b>sources</p>'+(audit?'<p><b>'+audit.checked+'</b>links checked</p>':'')+'</div>'+
     (audit?fold('Link checks','<p>'+audit.checked+' of '+audit.total+' registration links checked. '+esc(checks)+'</p><p class="fine">Only the first step of a form is checked. No applications are submitted.</p>'+
       '<a class="download" download href="/api/registration-links.csv">'+icon('download')+'Download CSV</a>'):'')+

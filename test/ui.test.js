@@ -52,7 +52,7 @@ test('card essentials, details as facts, company and government filters, alterna
   click('[data-details]')
   assert.match(get('#body dl').textContent,/Team of 2–4/)
 })
-test('the source panel reports six-hour refresh and all planned sources with a CSV link',async t=>{
+test('the source panel reports its refresh interval and all planned sources with a CSV link',async t=>{
   const {get,click}=await mount(t)
   click('#sources')
   assert.match(get('#body').textContent,/Every 30 minutes/)
@@ -60,6 +60,13 @@ test('the source panel reports six-hour refresh and all planned sources with a C
   assert.match(get('#body').textContent,/3 of 3 registration links/)
   assert.equal(get('.download').pathname,'/api/registration-links.csv')
   assert.equal(get('#body').querySelectorAll('.source-row').length,coverage({},[]).length)
+})
+
+test('the hosted snapshot reports an hourly refresh',async t=>{
+  const at=Date.now()
+  const {get,click}=await mount(t,{},{last:at,next:at+3600_000})
+  click('#sources')
+  assert.match(get('#body').textContent,/Every hour/)
 })
 
 test('dark theme and motion preferences persist and saving animates the bookmark',async t=>{
